@@ -1,6 +1,14 @@
 import { randomBytes } from 'node:crypto';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
 
+import { AppLoggerService } from '../../common/logging/app-logger.service.js';
 import { AuditLogService } from '../../common/logging/audit-log.service.js';
 import type { DbContext } from '../../prisma/db-context.js';
 import { isUniqueViolation } from '../../prisma/db-errors.js';
@@ -8,20 +16,115 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { ItemService } from '../../catalog/item/item.service.js';
 import { DonorService } from '../donor/donor.service.js';
 import { PaymentService } from '../payment/payment.service.js';
+import { PAYMENT_EXPIRY_MS } from '../payment/payment-policy.js';
 
 import { CreateOrderDto } from './dto/create-order.dto.js';
 
 const MAX_ORDER_NUMBER_ATTEMPTS = 5;
+const PAYMENT_EXPIRY_SWEEP_INTERVAL_MS = 30 * 1000;
 
 @Injectable()
-export class OrderService {
+export class OrderService implements OnModuleInit, OnModuleDestroy {
+  private expiryInterval?: NodeJS.Timeout;
+
   constructor(
     private readonly prisma: PrismaService,
+    private readonly appLogger: AppLoggerService,
     private readonly auditLog: AuditLogService,
     private readonly donorService: DonorService,
     private readonly paymentService: PaymentService,
     private readonly itemService: ItemService,
   ) {}
+
+  onModuleInit() {
+    this.runPaymentExpirySweep();
+    this.expiryInterval = setInterval(
+      () => this.runPaymentExpirySweep(),
+      PAYMENT_EXPIRY_SWEEP_INTERVAL_MS,
+    );
+    this.expiryInterval.unref();
+  }
+
+  onModuleDestroy() {
+    if (this.expiryInterval) {
+      clearInterval(this.expiryInterval);
+    }
+  }
+
+  async expireUnpaidOrders(now = new Date()) {
+    const cutoff = new Date(now.getTime() - PAYMENT_EXPIRY_MS);
+    const expiredPayments = await this.paymentService.findExpiredBefore(cutoff);
+
+    for (const expiredPayment of expiredPayments) {
+      try {
+        const didExpire = await this.prisma.client.transaction(async (tx) => {
+          const payment = await this.paymentService.expireIfDue(
+            expiredPayment.orderId,
+            cutoff,
+            tx,
+          );
+          if (!payment) {
+            return false;
+          }
+
+          const order = await this.findById(expiredPayment.orderId, tx);
+          if (order.status !== 'PENDING') {
+            throw new ConflictException(
+              'Status pesanan berubah sebelum payment kedaluwarsa.',
+            );
+          }
+
+          const stockRestored = Boolean(order.itemId);
+          if (order.itemId) {
+            await this.itemService.releaseFeedCareStock(
+              order.itemId,
+              order.quantity,
+              tx,
+            );
+          }
+
+          const updatedOrder = await tx.orm.public.FeedCareOrder.where({
+            id: order.id,
+          }).update({ status: 'FAILED' });
+          if (!updatedOrder) {
+            throw new NotFoundException(
+              'Pesanan tidak ditemukan saat mengakhiri payment kedaluwarsa.',
+            );
+          }
+
+          await this.auditLog.log(
+            {
+              action: 'FEEDCARE_PAYMENT_EXPIRED',
+              entity: 'Payment',
+              entityId: payment.id,
+              oldValue: { status: expiredPayment.status },
+              newValue: {
+                status: 'FAILED',
+                orderId: order.id,
+                stockRestored,
+              },
+            },
+            tx,
+          );
+
+          return true;
+        });
+
+        if (didExpire) {
+          this.appLogger.info('OrderService', 'FEEDCARE_PAYMENT_EXPIRED', {
+            orderId: expiredPayment.orderId,
+          });
+        }
+      } catch (error) {
+        this.appLogger.error(
+          'OrderService',
+          'FEEDCARE_PAYMENT_EXPIRY_FAILED',
+          error,
+          { orderId: expiredPayment.orderId },
+        );
+      }
+    }
+  }
 
   async create(data: CreateOrderDto) {
     if (typeof data.itemId !== 'string' || !data.itemId.trim()) {
@@ -36,14 +139,16 @@ export class OrderService {
       );
     }
 
-    const item = await this.itemService.findFeedCareItemById(data.itemId);
-    const totalAmount = String(item.price);
-
     for (let attempt = 1; ; attempt++) {
       try {
         // Order dan payment dibuat dalam SATU transaksi: tidak akan pernah ada
         // order tanpa payment (atau sebaliknya) jika salah satu langkah gagal.
         return await this.prisma.client.transaction(async (tx) => {
+          const item = await this.itemService.reserveFeedCareStock(
+            data.itemId,
+            tx,
+          );
+          const totalAmount = String(item.price);
           const order = await tx.orm.public.FeedCareOrder.create({
             orderNumber: this.generateOrderNumber(),
             donorId: donor.id,
@@ -87,11 +192,77 @@ export class OrderService {
     return order;
   }
 
+  async findPaidProductOrders() {
+    const orders = await this.prisma.client.orm.public.FeedCareOrder.where({
+      status: 'PAID',
+    }).all();
+    const productOrders = orders.filter(
+      (order): order is typeof order & { itemId: string } =>
+        typeof order.itemId === 'string',
+    );
+
+    return Promise.all(
+      productOrders.map(async (order) => {
+        const donor = await this.donorService.findById(order.donorId);
+        const item = await this.itemService.findOne(order.itemId);
+        return { order, donor, item };
+      }),
+    );
+  }
+
+  async findPaidProductOrder(
+    orderId: string,
+    db: DbContext = this.prisma.client,
+  ) {
+    const order = await this.findById(orderId, db);
+    if (order.status !== 'PAID' || !order.itemId) {
+      throw new ConflictException(
+        'Penyaluran hanya dapat dibuat untuk pesanan produk yang sudah dibayar.',
+      );
+    }
+
+    const [donor, item] = await Promise.all([
+      this.donorService.findById(order.donorId),
+      this.itemService.findOne(order.itemId),
+    ]);
+
+    return { order, donor, item };
+  }
+
   // Membuat payment untuk order yang sudah ada (idempotent).
   async ensurePayment(orderId: string) {
     const order = await this.findById(orderId);
 
     return this.paymentService.createForOrder(order.id, order.totalAmount);
+  }
+
+  async findPaymentsForVerification() {
+    const payments = await this.paymentService.findVerificationQueue();
+
+    return Promise.all(
+      payments.map(async (payment) => {
+        const order = await this.findById(payment.orderId);
+        const donor = await this.donorService.findById(order.donorId);
+
+        return {
+          id: payment.id,
+          orderId: order.id,
+          orderNumber: order.orderNumber,
+          totalAmount: order.totalAmount,
+          quantity: order.quantity,
+          itemId: order.itemId,
+          buyer: {
+            name: donor.name,
+            email: donor.email,
+            phone: donor.phone,
+          },
+          paymentAmount: payment.amount,
+          paidAmount: payment.paidAmount,
+          proofUrl: payment.proofUrl,
+          submittedAt: payment.updatedAt,
+        };
+      }),
+    );
   }
 
   // Verifikasi pembayaran. Tiga langkah berikut berhasil atau gagal BERSAMA
@@ -102,9 +273,9 @@ export class OrderService {
 
       const payment = await this.paymentService.verify(orderId, tx);
 
-      await tx.orm.public.FeedCareOrder
-        .where({ id: orderId })
-        .update({ status: 'PAID' });
+      await tx.orm.public.FeedCareOrder.where({ id: orderId }).update({
+        status: 'PAID',
+      });
 
       await this.auditLog.log(
         {
@@ -135,5 +306,15 @@ export class OrderService {
     const randomPart = randomBytes(3).toString('hex').toUpperCase();
 
     return `FC-${datePart}-${randomPart}`;
+  }
+
+  private runPaymentExpirySweep() {
+    void this.expireUnpaidOrders().catch((error: unknown) => {
+      this.appLogger.error(
+        'OrderService',
+        'FEEDCARE_PAYMENT_EXPIRY_SWEEP_FAILED',
+        error,
+      );
+    });
   }
 }

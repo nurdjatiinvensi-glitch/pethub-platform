@@ -1,4 +1,3 @@
-
 import {
   BadRequestException,
   Body,
@@ -9,12 +8,17 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 
+import { AdminSessionGuard } from '../../admin-auth/admin-session.guard.js';
+import { RequireAdminRoles } from '../../admin-auth/require-admin-roles.decorator.js';
 import { CategoryService } from './category.service.js';
 import type { CreateCategoryDto } from './dto/create-category.dto.js';
 
 @Controller('catalog/categories')
+@UseGuards(AdminSessionGuard)
+@RequireAdminRoles('ADMIN')
 export class CategoryController {
   constructor(private readonly categoryService: CategoryService) {}
 
@@ -34,22 +38,14 @@ export class CategoryController {
   }
 
   @Put(':id')
-  update(
-    @Param('id') id: string,
-    @Body() data: Partial<CreateCategoryDto>,
-  ) {
+  update(@Param('id') id: string, @Body() data: Partial<CreateCategoryDto>) {
     return this.categoryService.update(id, data);
   }
 
   @Patch(':id/status')
-  updateStatus(
-    @Param('id') id: string,
-    @Body('isActive') isActive: unknown,
-  ) {
+  updateStatus(@Param('id') id: string, @Body('isActive') isActive: unknown) {
     if (typeof isActive !== 'boolean') {
-      throw new BadRequestException(
-        'isActive harus berupa true atau false',
-      );
+      throw new BadRequestException('isActive harus berupa true atau false');
     }
 
     return this.categoryService.updateStatus(id, isActive);

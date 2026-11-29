@@ -1,14 +1,17 @@
 import ItemCreateForm from "./components/ItemCreateForm";
 import ItemSearch from "./components/ItemSearch";
+import { fetchAdminApi } from "../lib/admin-api";
 
 type Item = {
   id: string;
   itemCode: string;
   name: string;
+  itemType: string;
   categoryId: string;
   ownerType: string;
   ownerId: string | null;
   price: number;
+  stock: number;
   isActive: boolean;
 };
 
@@ -18,14 +21,8 @@ type Category = {
   isActive: boolean;
 };
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/+$/, "");
-
 async function getItems(): Promise<Item[]> {
-  const response = await fetch(`${API_URL}/catalog/items`, {
-    cache: "no-store",
-  });
+  const response = await fetchAdminApi("/catalog/items");
 
   if (!response.ok) {
     throw new Error(`Gagal mengambil data item (${response.status})`);
@@ -35,9 +32,7 @@ async function getItems(): Promise<Item[]> {
 }
 
 async function getCategories(): Promise<Category[]> {
-  const response = await fetch(`${API_URL}/catalog/categories`, {
-    cache: "no-store",
-  });
+  const response = await fetchAdminApi("/catalog/categories");
 
   if (!response.ok) {
     throw new Error(`Gagal mengambil data kategori (${response.status})`);
@@ -84,10 +79,10 @@ export default async function AdminItemsPage() {
         <div>
           <p className="text-sm text-gray-500">Marketplace</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-gray-900">
-            Items Management
+            Items & Stock
           </h1>
           <p className="mt-2 text-sm text-gray-500">
-            Manage PetHub and seller marketplace catalog items.
+            Kelola katalog item dan stok produk dalam satu halaman.
           </p>
         </div>
 

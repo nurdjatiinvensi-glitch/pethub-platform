@@ -300,7 +300,7 @@ export default function FeedCareContent({ children }: FeedCareContentProps) {
                 id="catalog-heading"
                 className="text-lg font-bold text-gray-900"
               >
-                Katalog FeedCare
+                Produk FeedCare
               </h2>
 
               <p className="mt-1 text-sm text-gray-500">
@@ -308,9 +308,6 @@ export default function FeedCareContent({ children }: FeedCareContentProps) {
               </p>
             </div>
 
-            <span className="text-xs text-gray-400">
-              Produk aktif yang ditandai FeedCare
-            </span>
           </div>
 
           {children}

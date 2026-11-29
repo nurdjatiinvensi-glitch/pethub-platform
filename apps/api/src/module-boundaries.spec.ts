@@ -14,11 +14,18 @@ const SRC = join(process.cwd(), 'src');
 const OWNER: Record<string, string> = {
   Donor: 'feedcare/donor',
   FeedCareOrder: 'feedcare/order',
+  FeedCareDistribution: 'feedcare/distribution',
+  DistributionSubmission: 'feedcare/distribution',
+  DistributionEvidence: 'feedcare/distribution',
   Payment: 'feedcare/payment',
+  AdminUser: 'admin-auth',
+  AdminSession: 'admin-auth',
   Category: 'catalog',
   Subcategory: 'catalog',
   Item: 'catalog',
   ItemSpecification: 'catalog',
+  Cart: 'marketplace/cart',
+  CartItem: 'marketplace/cart',
   AuditLog: 'common/logging',
 };
 
@@ -58,7 +65,9 @@ describe('module boundaries', () => {
         const owner = OWNER[model];
 
         if (owner && !belongsTo(file.path, owner)) {
-          violations.push(`${file.path} mengakses tabel ${model} milik ${owner}`);
+          violations.push(
+            `${file.path} mengakses tabel ${model} milik ${owner}`,
+          );
         }
       }
     }
@@ -82,7 +91,10 @@ describe('module boundaries', () => {
   it('only FeedCare order may import catalog; catalog never imports FeedCare', () => {
     const violations = files.flatMap((f) => {
       const issues: string[] = [];
-      if (belongsTo(f.path, 'catalog') && /from\s+['"][^'"]*\/feedcare\//.test(f.code)) {
+      if (
+        belongsTo(f.path, 'catalog') &&
+        /from\s+['"][^'"]*\/feedcare\//.test(f.code)
+      ) {
         issues.push(`${f.path} (catalog) mengimpor feedcare`);
       }
       if (

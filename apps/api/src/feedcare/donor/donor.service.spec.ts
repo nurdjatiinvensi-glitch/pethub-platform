@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConflictException } from '@nestjs/common';
 
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { DonorService } from './donor.service.js';
@@ -82,6 +83,19 @@ describe('DonorService', () => {
       await expect(service.create(donorData)).resolves.toEqual(existingDonor);
 
       expect(prismaMock.client.orm.public.Donor.create).not.toHaveBeenCalled();
+    });
+
+    it('requires a valid email and rejects mismatched data for a registered phone', async () => {
+      await expect(service.create({ ...donorData, email: '' })).rejects.toThrow();
+
+      prismaMock.client.orm.public.Donor.first.mockResolvedValue({
+        id: 'donor-existing',
+        ...donorData,
+      });
+
+      await expect(
+        service.create({ ...donorData, name: 'Different name' }),
+      ).rejects.toThrow(ConflictException);
     });
   });
 });

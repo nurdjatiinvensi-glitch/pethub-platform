@@ -3,8 +3,16 @@
 import AppIcon from "../../components/ui/AppIcon";
 
 export default function AdminHeader({
+  adminName,
+  role,
+  onLogout,
+  onChangePassword,
   onOpenMobile,
 }: {
+  adminName: string;
+  role: "ADMIN" | "FEEDCARE_DISTRIBUTOR";
+  onLogout: () => void;
+  onChangePassword: () => void;
   onOpenMobile: () => void;
 }) {
   return (
@@ -41,9 +49,25 @@ export default function AdminHeader({
           </div>
 
           <div className="hidden sm:block">
-            <p className="text-xs font-semibold text-gray-800">Administrator</p>
-            <p className="text-[11px] text-gray-400">Platform Admin</p>
+            <p className="text-xs font-semibold text-gray-800">{adminName}</p>
+            <p className="text-[11px] text-gray-400">
+              {role === "ADMIN" ? "Administrator" : "Admin Penyalur"}
+            </p>
           </div>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="ml-1 rounded-lg px-2 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-100"
+          >
+            Keluar
+          </button>
+          <button
+            type="button"
+            onClick={onChangePassword}
+            className="rounded-lg px-2 py-1 text-xs font-semibold text-[#2F7D4A] hover:bg-[#EEF7F1]"
+          >
+            Ganti password
+          </button>
         </div>
       </div>
     </header>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import AppShell from "../../components/layout/AppShell";
+import FeedCareMemberGate from "../components/FeedCareMemberGate";
 
 const summaryItems = [
   {
@@ -23,6 +24,7 @@ const summaryItems = [
 export default function FeedCareDashboardPage() {
   return (
     <AppShell>
+      <FeedCareMemberGate>
       <div className="mx-auto max-w-[1200px] space-y-8 px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
         {/* PAGE HEADER */}
         <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -53,7 +55,7 @@ export default function FeedCareDashboardPage() {
             href="/feedcare"
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#2F7D4A] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#276A3F]"
           >
-            Lihat Katalog FeedCare
+            Lihat Produk FeedCare
           </Link>
         </section>
 
@@ -154,6 +156,7 @@ export default function FeedCareDashboardPage() {
           </p>
         </section>
       </div>
+      </FeedCareMemberGate>
     </AppShell>
   );
 }

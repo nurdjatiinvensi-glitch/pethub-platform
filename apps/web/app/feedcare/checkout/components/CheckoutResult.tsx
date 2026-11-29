@@ -1,26 +1,124 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
-import type {
-  ContributorType,
-  FeedCareOrder,
-  FeedCareItem,
-} from "../lib/feedcare-checkout";
+import type { FeedCareOrder, FeedCareItem } from "../lib/feedcare-checkout";
 import { formatRupiah } from "../lib/feedcare-checkout";
+
+const PAYMENT_WINDOW_MS = 10 * 60 * 1000;
+const MAX_PROOF_SIZE = 2 * 1024 * 1024;
+const ACCEPTED_PROOF_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
+).replace(/\/$/, "");
 
 type Props = {
   selectedItem: FeedCareItem;
   fullName: string;
-  contributorType: ContributorType;
   order: FeedCareOrder;
 };
 
 export default function CheckoutResult({
   selectedItem,
   fullName,
-  contributorType,
   order,
 }: Props) {
+  const [secondsRemaining, setSecondsRemaining] = useState(
+    PAYMENT_WINDOW_MS / 1000,
+  );
+  const [paymentStatus, setPaymentStatus] = useState(order.status);
+  const [paidAmount, setPaidAmount] = useState(
+    String(Number(order.totalAmount)),
+  );
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [isSubmittingProof, setIsSubmittingProof] = useState(false);
+  const [proofError, setProofError] = useState("");
+  const [proofMessage, setProofMessage] = useState("");
+  const isExpired = secondsRemaining === 0 && paymentStatus === "PENDING";
+
+  useEffect(() => {
+    if (paymentStatus !== "PENDING") return;
+
+    const intervalId = window.setInterval(() => {
+      const deadline = Date.parse(order.createdAt) + PAYMENT_WINDOW_MS;
+      const next = Number.isFinite(deadline)
+        ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+        : 0;
+      setSecondsRemaining(next);
+      if (next === 0) {
+        window.clearInterval(intervalId);
+      }
+    }, 1000);
+
+    return () => window.clearInterval(intervalId);
+  }, [order.createdAt, paymentStatus]);
+
+  async function submitProof(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!proofFile || isSubmittingProof || isExpired) return;
+
+    if (!ACCEPTED_PROOF_TYPES.includes(proofFile.type)) {
+      setProofError("Pilih gambar bukti dalam format JPG, PNG, atau WebP.");
+      return;
+    }
+    if (proofFile.size > MAX_PROOF_SIZE) {
+      setProofError("Ukuran gambar bukti maksimal 2 MB.");
+      return;
+    }
+
+    const amount = Number(paidAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setProofError("Nominal pembayaran harus lebih dari nol.");
+      return;
+    }
+
+    setProofError("");
+    setProofMessage("");
+    setIsSubmittingProof(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("paidAmount", String(amount));
+      formData.append("proof", proofFile);
+
+      const response = await fetch(
+        `${API_URL}/feedcare/payments/order/${encodeURIComponent(order.id)}/proof`,
+        { method: "POST", body: formData },
+      );
+      const result = (await response.json().catch(() => null)) as
+        | { message?: string | string[]; status?: string }
+        | null;
+
+      if (!response.ok) {
+        const message = Array.isArray(result?.message)
+          ? result.message.join(", ")
+          : result?.message;
+        throw new Error(message || "Bukti pembayaran gagal dikirim.");
+      }
+      if (result?.status !== "VERIFYING") {
+        throw new Error("Status pengiriman bukti pembayaran tidak valid.");
+      }
+
+      setPaymentStatus(result.status);
+      setProofFile(null);
+      setProofMessage("Bukti terkirim. Pembayaran menunggu verifikasi admin.");
+    } catch (cause) {
+      setProofError(
+        cause instanceof Error
+          ? cause.message
+          : "Bukti pembayaran gagal dikirim.",
+      );
+    } finally {
+      setIsSubmittingProof(false);
+    }
+  }
+
+  const minutes = Math.floor(secondsRemaining / 60);
+  const seconds = secondsRemaining % 60;
+
   return (
     <div className="min-h-full bg-[#F8FAF9] px-5 py-10 sm:px-8 lg:py-14">
       <div className="mx-auto max-w-3xl space-y-6">
@@ -69,7 +167,133 @@ export default function CheckoutResult({
             <p className="mt-3 text-xs leading-5 text-gray-500">
               Status pesanan: {order.status}
             </p>
+            <p className="mt-1 text-xs leading-5 text-gray-500">
+              Status pembayaran: {paymentStatus}
+            </p>
           </div>
+
+          <div
+            role="status"
+            className={`mt-4 rounded-xl p-4 text-sm leading-6 ${
+              isExpired
+                ? "bg-red-50 text-red-800"
+                : "bg-amber-50 text-amber-900"
+            }`}
+          >
+            {isExpired ? (
+              <p>
+                Waktu pembayaran habis. Pesanan akan otomatis gagal dan stok
+                dikembalikan.
+              </p>
+            ) : paymentStatus === "VERIFYING" ? (
+              <p>
+                Bukti pembayaran sudah dikirim dan sedang menunggu verifikasi
+                admin.
+              </p>
+            ) : (
+              <p>
+                Selesaikan pembayaran dalam{" "}
+                <strong>
+                  {minutes}:{String(seconds).padStart(2, "0")}
+                </strong>
+                . Jika waktunya habis, pesanan otomatis gagal dan stok
+                dikembalikan.
+              </p>
+            )}
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-9">
+          <h2 className="text-lg font-bold text-gray-900">
+            Kirim bukti pembayaran
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-gray-600">
+            Unggah bukti transfer agar admin dapat memverifikasi pembayaran.
+            Format JPG, PNG, atau WebP, maksimal 2 MB.
+          </p>
+
+          {proofMessage && (
+            <p
+              role="status"
+              className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800"
+            >
+              {proofMessage}
+            </p>
+          )}
+          {proofError && (
+            <p
+              role="alert"
+              className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
+            >
+              {proofError}
+            </p>
+          )}
+
+          {paymentStatus === "VERIFYING" || paymentStatus === "PAID" ? (
+            <p className="mt-4 rounded-lg bg-gray-50 p-3 text-sm text-gray-700">
+              Status pembayaran: {paymentStatus}
+            </p>
+          ) : isExpired ? (
+            <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+              Waktu pembayaran sudah habis. Buat pesanan baru untuk mencoba
+              kembali.
+            </p>
+          ) : (
+            <form onSubmit={submitProof} className="mt-5 space-y-4">
+              <div>
+                <label
+                  htmlFor="paid-amount"
+                  className="mb-1.5 block text-sm font-medium text-gray-800"
+                >
+                  Nominal yang dibayar
+                </label>
+                <input
+                  id="paid-amount"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  required
+                  value={paidAmount}
+                  onChange={(event) => setPaidAmount(event.target.value)}
+                  className="min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="payment-proof"
+                  className="mb-1.5 block text-sm font-medium text-gray-800"
+                >
+                  File bukti pembayaran
+                </label>
+                <input
+                  id="payment-proof"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  capture="environment"
+                  required
+                  onChange={(event) => {
+                    setProofError("");
+                    setProofFile(event.target.files?.[0] ?? null);
+                  }}
+                  className="block w-full rounded-lg border border-gray-300 p-2 text-sm text-gray-700 file:mr-3 file:rounded-md file:border-0 file:bg-green-50 file:px-3 file:py-2 file:font-semibold file:text-green-800"
+                />
+                {proofFile && (
+                  <p className="mt-2 text-xs text-gray-500">
+                    Dipilih: {proofFile.name}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmittingProof || !proofFile}
+                className="min-h-11 rounded-xl bg-[#2F7D4A] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#276A3F] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isSubmittingProof ? "Mengirim bukti..." : "Kirim bukti"}
+              </button>
+            </form>
+          )}
         </section>
 
         <section className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-9">
@@ -121,10 +345,8 @@ export default function CheckoutResult({
               </span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="text-gray-500">Tipe kontributor</span>
-              <span className="font-medium text-gray-800">
-                {contributorType === "guest" ? "Guest" : "Member"}
-              </span>
+              <span className="text-gray-500">Tipe akun</span>
+              <span className="font-medium text-gray-800">Member</span>
             </div>
           </div>
 

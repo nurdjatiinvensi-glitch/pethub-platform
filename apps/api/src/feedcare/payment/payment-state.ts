@@ -4,6 +4,8 @@ type PaymentChanges = {
   status: string;
   paidAt?: string;
   verifiedAt?: string;
+  paidAmount?: string | null;
+  proofUrl?: string | null;
   rejectionReason?: string | null;
 };
 

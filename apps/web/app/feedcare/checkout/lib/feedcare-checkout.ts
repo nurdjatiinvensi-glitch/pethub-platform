@@ -1,4 +1,3 @@
-
 export type FeedCareItem = {
   id: string;
   name: string;
@@ -7,9 +6,8 @@ export type FeedCareItem = {
   isActive: boolean;
   ownerType: string;
   ownerId: string | null;
+  stock: number;
 };
-
-export type ContributorType = "guest" | "member";
 
 export type CreateDonorInput = {
   name: string;
@@ -26,6 +24,7 @@ export type FeedCareOrder = {
   mealsPurchased?: number | null;
   totalAmount: number | string;
   status: string;
+  createdAt: string;
 };
 
 export type FeedCarePayment = {
@@ -43,10 +42,7 @@ const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
 ).replace(/\/$/, "");
 
-async function apiRequest<T>(
-  path: string,
-  init?: RequestInit,
-): Promise<T> {
+async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: {
@@ -58,17 +54,13 @@ async function apiRequest<T>(
   const result: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const body = result as
-      | { message?: string | string[] }
-      | null;
+    const body = result as { message?: string | string[] } | null;
 
     const message = Array.isArray(body?.message)
       ? body.message.join(", ")
       : body?.message;
 
-    throw new Error(
-      message || `Permintaan gagal (${response.status}).`,
-    );
+    throw new Error(message || `Permintaan gagal (${response.status}).`);
   }
 
   return result as T;
@@ -88,13 +80,14 @@ export async function getFeedCareItems(): Promise<FeedCareItem[]> {
   return data.filter((item) => item.isActive);
 }
 
-export async function createFeedCareDonor(
-  input: CreateDonorInput,
-) {
-  return apiRequest("/feedcare/donors", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
+export async function createFeedCareDonor(input: CreateDonorInput) {
+  return apiRequest<{ id: string; name: string; email: string; phone: string }>(
+    "/feedcare/donors",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
 }
 
 export async function createFeedCareOrder(input: {
