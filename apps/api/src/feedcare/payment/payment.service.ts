@@ -7,6 +7,7 @@ import {
 import { AuditLogService } from '../../common/logging/audit-log.service.js';
 import type { DbContext, TxContext } from '../../prisma/db-context.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { PAYMENT_EXPIRY_MS } from './payment-policy.js';
 import { transitionPayment } from './payment-state.js';
 
 @Injectable()
@@ -53,41 +54,109 @@ export class PaymentService {
     return payment;
   }
 
-  async submitProof(
-    orderId: string,
-    paidAmount: number,
-    proofUrl: string,
-  ) {
-    const payment = await this.findByOrder(orderId);
+  async findVerificationQueue() {
+    const payments = await this.prisma.client.orm.public.Payment.all();
 
-    if (!['PENDING', 'REJECTED'].includes(payment.status)) {
-      throw new BadRequestException(
-        'Bukti pembayaran hanya dapat dikirim saat status PENDING atau REJECTED.',
+    return payments
+      .filter((payment) => payment.status === 'VERIFYING')
+      .sort(
+        (left, right) =>
+          Date.parse(right.updatedAt) - Date.parse(left.updatedAt),
       );
-    }
+  }
 
-    if (!Number.isFinite(paidAmount) || paidAmount <= 0) {
-      throw new BadRequestException(
-        'Nominal pembayaran harus lebih dari nol.',
-      );
-    }
+  async findExpiredBefore(cutoff: Date) {
+    const payments = await this.prisma.client.orm.public.Payment.all();
 
-    if (!proofUrl || !proofUrl.trim()) {
-      throw new BadRequestException(
-        'Bukti pembayaran wajib diupload.',
-      );
-    }
+    return payments
+      .filter((payment) => {
+        if (!['PENDING', 'REJECTED'].includes(payment.status)) {
+          return false;
+        }
 
-    return this.prisma.client.orm.public.Payment
-      .where({
-        id: payment.id,
+        const deadlineBase =
+          payment.status === 'REJECTED' ? payment.updatedAt : payment.createdAt;
+        const deadlineBaseMs = Date.parse(deadlineBase);
+
+        return (
+          Number.isFinite(deadlineBaseMs) && deadlineBaseMs <= cutoff.getTime()
+        );
       })
-      .update({
+      .map((payment) => ({
+        id: payment.id,
+        orderId: payment.orderId,
+        status: payment.status,
+      }));
+  }
+
+  async submitProof(orderId: string, paidAmount: number, proofUrl: string) {
+    return this.prisma.client.transaction(async (tx) => {
+      const payment = await this.findByOrder(orderId, tx);
+
+      if (!['PENDING', 'REJECTED'].includes(payment.status)) {
+        throw new BadRequestException(
+          'Bukti pembayaran hanya dapat dikirim saat status PENDING atau REJECTED.',
+        );
+      }
+
+      const deadlineBase =
+        payment.status === 'REJECTED' ? payment.updatedAt : payment.createdAt;
+      const deadlineBaseMs = Date.parse(deadlineBase);
+      if (
+        !Number.isFinite(deadlineBaseMs) ||
+        Date.now() >= deadlineBaseMs + PAYMENT_EXPIRY_MS
+      ) {
+        throw new BadRequestException(
+          'Waktu pembayaran habis. Buat pesanan baru untuk melanjutkan.',
+        );
+      }
+
+      if (!Number.isFinite(paidAmount) || paidAmount <= 0) {
+        throw new BadRequestException(
+          'Nominal pembayaran harus lebih dari nol.',
+        );
+      }
+
+      if (!proofUrl || !proofUrl.trim()) {
+        throw new BadRequestException('Bukti pembayaran wajib diupload.');
+      }
+
+      const changed = await transitionPayment(tx, payment.id, payment.status, {
         paidAmount: String(paidAmount),
         proofUrl: proofUrl.trim(),
         rejectionReason: null,
         status: 'VERIFYING',
       });
+
+      if (!changed) {
+        throw new BadRequestException(
+          'Pembayaran sudah kedaluwarsa atau berubah. Buat pesanan baru.',
+        );
+      }
+
+      return this.findByOrder(orderId, tx);
+    });
+  }
+
+  async expireIfDue(orderId: string, cutoff: Date, tx: TxContext) {
+    const payment = await this.findByOrder(orderId, tx);
+
+    if (!['PENDING', 'REJECTED'].includes(payment.status)) {
+      return null;
+    }
+
+    const deadlineBase =
+      payment.status === 'REJECTED' ? payment.updatedAt : payment.createdAt;
+    const deadlineBaseMs = Date.parse(deadlineBase);
+    if (!Number.isFinite(deadlineBaseMs) || deadlineBaseMs > cutoff.getTime()) {
+      return null;
+    }
+
+    const changed = await transitionPayment(tx, payment.id, payment.status, {
+      status: 'FAILED',
+    });
+
+    return changed ? { ...payment, status: 'FAILED' } : null;
   }
 
   // Hanya mengubah payment. Mengubah status order dan mencatat audit log adalah
@@ -121,10 +190,7 @@ export class PaymentService {
     return this.findByOrder(orderId, tx);
   }
 
-  async reject(
-    orderId: string,
-    rejectionReason: string,
-  ) {
+  async reject(orderId: string, rejectionReason: string) {
     return this.prisma.client.transaction(async (tx) => {
       const payment = await this.findByOrder(orderId, tx);
 

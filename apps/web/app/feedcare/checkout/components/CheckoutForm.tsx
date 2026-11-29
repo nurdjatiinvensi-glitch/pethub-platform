@@ -1,115 +1,18 @@
-import type { ContributorType as ContributorTypeValue } from "../lib/feedcare-checkout";
-import ContributorType from "./ContributorType";
+import type { FeedCareMember } from "../../components/FeedCareMemberGate";
 
 type Props = {
-  contributorType: ContributorTypeValue;
-  onContributorTypeChange: (value: ContributorTypeValue) => void;
-  fullName: string;
-  onFullNameChange: (value: string) => void;
-  email: string;
-  onEmailChange: (value: string) => void;
-  phone: string;
-  onPhoneChange: (value: string) => void;
+  member: FeedCareMember;
 };
 
-const inputClass =
-  "min-h-11 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#2F7D4A] focus:ring-2 focus:ring-[#2F7D4A]/15";
-
-export default function CheckoutForm({
-  contributorType,
-  onContributorTypeChange,
-  fullName,
-  onFullNameChange,
-  email,
-  onEmailChange,
-  phone,
-  onPhoneChange,
-}: Props) {
+export default function CheckoutForm({ member }: Props) {
   return (
     <div className="space-y-6">
       <section className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
-        <h2 className="text-lg font-bold text-gray-900">
-          Informasi Kontributor
-        </h2>
-        <p className="mt-1 text-sm text-gray-500">
-          Pilih cara berkontribusi melalui FeedCare.
-        </p>
-
-        <div className="mt-5">
-          <ContributorType
-            value={contributorType}
-            onChange={onContributorTypeChange}
-          />
-        </div>
-
-        <div className="mt-6 space-y-5">
-          <div>
-            <label
-              htmlFor="fullName"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Nama lengkap
-            </label>
-            <input
-              id="fullName"
-              name="fullName"
-              type="text"
-              autoComplete="name"
-              required
-              maxLength={100}
-              value={fullName}
-              onChange={(event) => onFullNameChange(event.target.value)}
-              placeholder="Masukkan nama lengkap"
-              className={inputClass}
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="email"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Email
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              maxLength={254}
-              value={email}
-              onChange={(event) => onEmailChange(event.target.value)}
-              placeholder="nama@email.com"
-              className={inputClass}
-            />
-            <p className="mt-2 text-xs leading-5 text-gray-500">
-              Gunakan email yang bisa diakses untuk menerima informasi pesanan
-              dan laporan.
-            </p>
-          </div>
-
-          <div>
-            <label
-              htmlFor="phone"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Nomor telepon
-            </label>
-            <input
-              id="phone"
-              name="phone"
-              type="tel"
-              autoComplete="tel"
-              required
-              minLength={8}
-              maxLength={20}
-              value={phone}
-              onChange={(event) => onPhoneChange(event.target.value)}
-              placeholder="Contoh: 081234567890"
-              className={inputClass}
-            />
-          </div>
+        <h2 className="text-lg font-bold text-gray-900">Akun Member</h2>
+        <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+          <p className="text-gray-600">Nama: <strong className="text-gray-900">{member.name}</strong></p>
+          <p className="text-gray-600">Email: <strong className="text-gray-900">{member.email}</strong></p>
+          <p className="text-gray-600">Telepon: <strong className="text-gray-900">{member.phone}</strong></p>
         </div>
       </section>
 

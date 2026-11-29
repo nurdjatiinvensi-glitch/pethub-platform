@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import ItemImageUpload from "./ItemImageUpload";
 
 type Category = {
   id: string;
@@ -56,7 +56,7 @@ function formatPriceInput(value: string): string {
       ? cleaned
           .slice(commaIndex + 1)
           .replace(/,/g, "")
-          .slice(0, 5)
+          .slice(0, 2)
       : "";
 
   integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -83,11 +83,13 @@ export default function ItemCreateForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [merchantOwnerIds, setMerchantOwnerIds] = useState<string[]>([]);
+  const [loadingOwners, setLoadingOwners] = useState(true);
+  const [imageUploading, setImageUploading] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
     itemType: "PRODUCT",
-    isFeedCareEligible: false,
     description: "",
     price: "",
     imageUrl: "",
@@ -98,6 +100,36 @@ export default function ItemCreateForm({
   });
 
   const [specifications, setSpecifications] = useState<Specification[]>([]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${API_URL}/catalog/items/merchant-owners`, {
+      cache: "no-store",
+      credentials: "include",
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Gagal mengambil daftar toko.");
+        const data: unknown = await response.json();
+        setMerchantOwnerIds(
+          Array.isArray(data)
+            ? data.filter((id): id is string => typeof id === "string")
+            : [],
+        );
+      })
+      .catch((cause) => {
+        if (!controller.signal.aborted)
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Gagal mengambil daftar toko.",
+          );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingOwners(false);
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (!form.categoryId) {
@@ -172,9 +204,9 @@ export default function ItemCreateForm({
 
     const apiPrice = priceToApi(form.price);
 
-    if (!/^\d+(?:\.\d{1,5})?$/.test(apiPrice)) {
+    if (!/^\d+(?:\.\d{1,2})?$/.test(apiPrice)) {
       setError(
-        "Harga harus berupa angka nol atau lebih dengan maksimal 5 angka desimal.",
+        "Harga harus berupa angka nol atau lebih dengan maksimal 2 angka desimal.",
       );
       return;
     }
@@ -194,6 +226,7 @@ export default function ItemCreateForm({
 
       const response = await fetch(`${API_URL}/catalog/items`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
@@ -214,7 +247,6 @@ export default function ItemCreateForm({
       setForm({
         name: "",
         itemType: "PRODUCT",
-        isFeedCareEligible: false,
         description: "",
         price: "",
         imageUrl: "",
@@ -295,8 +327,6 @@ export default function ItemCreateForm({
                   setForm((current) => ({
                     ...current,
                     itemType: e.target.value,
-                    isFeedCareEligible:
-                      e.target.value === "PRODUCT" && current.isFeedCareEligible,
                   }))
                 }
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
@@ -305,19 +335,6 @@ export default function ItemCreateForm({
                 <option value="SERVICE">Service</option>
               </select>
             </div>
-
-            <label className="flex items-center gap-2 self-center text-sm text-gray-700">
-              <input
-                type="checkbox"
-                checked={form.isFeedCareEligible}
-                disabled={form.itemType !== "PRODUCT"}
-                onChange={(e) =>
-                  setForm((current) => ({ ...current, isFeedCareEligible: e.target.checked }))
-                }
-                className="h-4 w-4 rounded border-gray-300 text-green-700"
-              />
-              Tampilkan di FeedCare
-            </label>
 
             <div>
               <label className="mb-1 block text-sm font-medium">Price *</label>
@@ -333,7 +350,7 @@ export default function ItemCreateForm({
                 placeholder="1.050,95"
               />
               <p className="mt-1 text-xs text-gray-500">
-                Gunakan koma untuk desimal. Maksimal 5 angka desimal.
+                Gunakan koma untuk desimal. Maksimal 2 angka desimal.
               </p>
             </div>
 
@@ -397,48 +414,40 @@ export default function ItemCreateForm({
             {form.ownerType === "MERCHANT" && (
               <div>
                 <label className="mb-1 block text-sm font-medium">
-                  ID Akun Toko (juga Owner ID)
+                  Toko (Owner ID)
                 </label>
-                <input
+                <select
+                  required
                   value={form.ownerId}
                   onChange={(e) => updateField("ownerId", e.target.value)}
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                  placeholder="Masukkan ID akun toko"
-                  required
-                />
+                  disabled={loadingOwners || merchantOwnerIds.length === 0}
+                >
+                  <option value="">
+                    {loadingOwners ? "Memuat daftar toko..." : "Pilih ID toko"}
+                  </option>
+                  {merchantOwnerIds.map((ownerId) => (
+                    <option key={ownerId} value={ownerId}>
+                      {ownerId}
+                    </option>
+                  ))}
+                </select>
                 <p className="mt-1 text-xs text-gray-500">
-                  Isi dengan ID akun toko; ID ini juga disimpan sebagai Owner ID Item. Jangan gunakan ID akun pembeli.
+                  {merchantOwnerIds.length
+                    ? "Pilih ID pemilik toko dari item toko yang sudah ada."
+                    : "Belum ada ID toko di database."}
                 </p>
               </div>
             )}
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium">Image URL</label>
-            <input
-              type="url"
+            <ItemImageUpload
               value={form.imageUrl}
-              onChange={(e) => updateField("imageUrl", e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-              placeholder="https://example.com/image.jpg"
+              onChange={(value) => updateField("imageUrl", value)}
+              onUploadingChange={setImageUploading}
+              disabled={saving}
             />
-            <p className="mt-1 text-xs text-gray-500">
-              Masukkan alamat URL gambar item.
-            </p>
-
-            {form.imageUrl.trim() && (
-              <div className="mt-3">
-                <p className="mb-2 text-xs text-gray-500">Image Preview</p>
-                <Image
-                  src={form.imageUrl}
-                  alt="Item preview"
-                  width={128}
-                  height={128}
-                  unoptimized
-                  className="h-32 w-32 rounded-lg border border-gray-200 object-cover"
-                />
-              </div>
-            )}
           </div>
 
           <div>
@@ -516,7 +525,12 @@ export default function ItemCreateForm({
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={
+                saving ||
+                imageUploading ||
+                loadingOwners ||
+                (form.ownerType === "MERCHANT" && merchantOwnerIds.length === 0)
+              }
               className="rounded-lg bg-green-700 px-5 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save Item"}

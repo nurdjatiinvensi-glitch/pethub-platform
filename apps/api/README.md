@@ -122,3 +122,40 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+## Admin portal and FeedCare distribution
+
+Apply the pending database migrations from the `apps/api` directory before
+starting the API:
+
+```bash
+npx prisma db migrate
+```
+
+Create the first Admin account from an interactive terminal. The password is
+entered without being echoed and is stored as a scrypt hash:
+
+```bash
+npm run admin:create-first
+```
+
+After signing in at `/admin-login`, an Admin can create Admin Penyalur accounts
+from **Akun Admin**. Admin Penyalur accounts can only open **Penyaluran**;
+reviewing or rejecting submitted evidence requires an Admin account. Sessions
+expire after eight hours.
+
+When the API starts, it automatically creates the default account
+`pethub@gmail.com` with password `pethub123` if that email does not already
+exist. The password is stored only as a scrypt hash. Sign in with those
+credentials, open **Ganti password** in the admin header, and replace the
+default password immediately. New passwords must contain at least 8 characters,
+one number, and one special character. The default password is for initial
+bootstrap only; starting the API again will not reset a password that was
+changed.
+
+Set `WEB_ORIGIN` in the API environment to the exact deployed web origin,
+including scheme and port when applicable, with no path. State-changing admin
+requests are accepted only from that origin. If the web app and API use
+different subdomains, set `ADMIN_COOKIE_DOMAIN` to their shared parent domain
+so the HttpOnly session cookie is available to both. Camera and GPS capture
+require HTTPS in production; localhost is supported for development.

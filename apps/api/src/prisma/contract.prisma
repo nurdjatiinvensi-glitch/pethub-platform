@@ -8,6 +8,7 @@ model Donor {
   accountId String?
 
   orders    FeedCareOrder[]
+  cart      Cart?
 
   createdAt TimestamptzString @default(now())
   updatedAt temporal.updatedAtString()
@@ -47,9 +48,75 @@ model FeedCareOrder {
   status         String   @default("PENDING")
 
   payment        Payment?
+  distribution   FeedCareDistribution?
 
   createdAt      TimestamptzString @default(now())
   updatedAt      temporal.updatedAtString()
+}
+
+model AdminUser {
+  id                     String   @id @default(uuid())
+  name                   String
+  email                  String   @unique
+  passwordHash           String
+  role                   String
+  isActive               Boolean  @default(true)
+  sessions               AdminSession[]
+  acceptedDistributions  FeedCareDistribution[] @relation("DistributionAcceptor")
+  verifiedSubmissions    DistributionSubmission[] @relation("SubmissionVerifier")
+
+  createdAt              TimestamptzString @default(now())
+  updatedAt              temporal.updatedAtString()
+}
+
+model AdminSession {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String
+  user      AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt TimestamptzString
+
+  createdAt TimestamptzString @default(now())
+
+  @@index([userId])
+}
+
+model FeedCareDistribution {
+  id           String   @id @default(uuid())
+  orderId      String   @unique
+  order        FeedCareOrder @relation(fields: [orderId], references: [id])
+  status       String   @default("ACCEPTED")
+  acceptedById String
+  acceptedBy   AdminUser @relation("DistributionAcceptor", fields: [acceptedById], references: [id])
+  acceptedAt   TimestamptzString @default(now())
+  submissions  DistributionSubmission[]
+}
+
+model DistributionSubmission {
+  id              String   @id @default(uuid())
+  distributionId  String
+  distribution    FeedCareDistribution @relation(fields: [distributionId], references: [id], onDelete: Cascade)
+  status          String   @default("PENDING")
+  submittedAt     TimestamptzString @default(now())
+  verifiedById    String?
+  verifiedBy      AdminUser? @relation("SubmissionVerifier", fields: [verifiedById], references: [id])
+  verifiedAt      TimestamptzString?
+  rejectionReason String?
+  evidence        DistributionEvidence[]
+
+  @@index([distributionId])
+}
+
+model DistributionEvidence {
+  id           String   @id @default(uuid())
+  submissionId String
+  submission   DistributionSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  imageUrl     String
+  latitude     Float
+  longitude    Float
+  capturedAt   TimestamptzString
+
+  @@index([submissionId])
 }
 
 model Payment {
@@ -109,6 +176,7 @@ model Item {
   itemType       String   @default("PRODUCT")
   description    String?
   price          Decimal      @default(0)
+  stock          Int      @default(0)
   imageUrl       String?
   isActive       Boolean  @default(true)
   isFeedCareEligible Boolean @default(false)
@@ -124,9 +192,36 @@ model Item {
 
   specifications ItemSpecification[]
   feedCareOrders FeedCareOrder[]
+  cartItems      CartItem[]
 
   createdAt      TimestamptzString @default(now())
   updatedAt      temporal.updatedAtString()
+}
+
+model Cart {
+  id        String     @id @default(uuid())
+  donor     Donor       @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  donorId   String      @unique
+  items     CartItem[]
+
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+}
+
+model CartItem {
+  id         String   @id @default(uuid())
+  cart       Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  cartId     String
+  item       Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  itemId     String
+  quantity   Int      @default(1)
+  isSelected Boolean  @default(true)
+
+  createdAt  TimestamptzString @default(now())
+  updatedAt  temporal.updatedAtString()
+
+  @@unique([cartId, itemId])
+  @@index([itemId])
 }
 
 model ItemSpecification {

@@ -24,6 +24,7 @@ export default function CategoryCreateForm() {
     try {
       const response = await fetch(`${API_URL}/catalog/categories`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),

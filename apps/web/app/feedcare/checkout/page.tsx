@@ -2,19 +2,22 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 
 import CheckoutForm from "./components/CheckoutForm";
 import CheckoutResult from "./components/CheckoutResult";
 import CheckoutSummary from "./components/CheckoutSummary";
 import {
-  createFeedCareDonor,
   createFeedCareOrder,
   getFeedCareItems,
-  type ContributorType,
   type FeedCareOrder,
   type FeedCareItem,
 } from "./lib/feedcare-checkout";
+import {
+  getFeedCareMemberSnapshot,
+  parseFeedCareMember,
+  subscribeToFeedCareMember,
+} from "../components/FeedCareMemberGate";
 
 function CheckoutContent() {
   const searchParams = useSearchParams();
@@ -27,11 +30,12 @@ function CheckoutContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdOrder, setCreatedOrder] = useState<FeedCareOrder | null>(null);
 
-  const [contributorType, setContributorType] =
-    useState<ContributorType>("guest");
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const memberSnapshot = useSyncExternalStore(
+    subscribeToFeedCareMember,
+    getFeedCareMemberSnapshot,
+    () => null,
+  );
+  const member = useMemo(() => parseFeedCareMember(memberSnapshot), [memberSnapshot]);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,20 +68,14 @@ function CheckoutContent() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!selectedItem || isSubmitting) return;
+    if (!selectedItem || !member || isSubmitting) return;
 
     setSubmitError("");
     setIsSubmitting(true);
 
     try {
-      await createFeedCareDonor({
-        name: fullName.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-      });
-
       const order = await createFeedCareOrder({
-        phone: phone.trim(),
+        phone: member.phone,
         itemId: selectedItem.id,
       });
 
@@ -119,12 +117,35 @@ function CheckoutContent() {
     );
   }
 
+  if (selectedItem.stock < 1) {
+    return (
+      <div className="min-h-full bg-[#F8FAF9] px-5 py-12">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-gray-200 bg-white p-7 sm:p-9">
+          <h1 className="text-xl font-bold text-gray-900">Out of Stock</h1>
+          <p className="mt-3 text-sm leading-6 text-gray-600">Stok item ini baru saja habis. Item tetap ada di katalog dan toko dapat mengisi ulang stoknya.</p>
+          <Link href="/feedcare" className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#2F7D4A] px-5 py-3 text-sm font-semibold text-white">Kembali ke katalog</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!member) {
+    return (
+      <div className="min-h-full bg-[#F8FAF9] px-5 py-12">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-gray-200 bg-white p-7 sm:p-9">
+          <h1 className="text-xl font-bold text-gray-900">Akun member diperlukan</h1>
+          <p className="mt-3 text-sm leading-6 text-gray-600">Buka FeedCare dan buat akun member terlebih dahulu sebelum melakukan pemesanan.</p>
+          <Link href="/feedcare" className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#2F7D4A] px-5 py-3 text-sm font-semibold text-white">Ke FeedCare</Link>
+        </div>
+      </div>
+    );
+  }
+
   if (createdOrder) {
     return (
       <CheckoutResult
         selectedItem={selectedItem}
-        fullName={fullName}
-        contributorType={contributorType}
+        fullName={member.name}
         order={createdOrder}
       />
     );
@@ -147,7 +168,7 @@ function CheckoutContent() {
             Checkout
           </h1>
           <p className="mt-2 text-sm leading-6 text-gray-500">
-            Periksa item pilihanmu dan lengkapi informasi kontributor.
+            Periksa item pilihanmu sebelum membuat pesanan.
           </p>
         </header>
 
@@ -158,14 +179,7 @@ function CheckoutContent() {
         >
           <div className="min-w-0">
             <CheckoutForm
-              contributorType={contributorType}
-              onContributorTypeChange={setContributorType}
-              fullName={fullName}
-              onFullNameChange={setFullName}
-              email={email}
-              onEmailChange={setEmail}
-              phone={phone}
-              onPhoneChange={setPhone}
+              member={member}
             />
 
             {submitError && (

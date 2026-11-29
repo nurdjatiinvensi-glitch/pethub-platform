@@ -33,6 +33,7 @@ export default function CategoryActions({
         `${API_URL}/catalog/categories/${categoryId}/status`,
         {
           method: "PATCH",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ isActive: nextStatus }),
         },

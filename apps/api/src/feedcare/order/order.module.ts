@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { AdminAuthModule } from '../../admin-auth/admin-auth.module.js';
 import { DonorModule } from '../donor/donor.module.js';
 import { PaymentModule } from '../payment/payment.module.js';
 import { CatalogModule } from '../../catalog/catalog.module.js';
@@ -13,8 +14,9 @@ import { OrderService } from './order.service.js';
 //   Order -> Donor, Order -> Catalog Item, Order -> Payment
 // Tidak ada modul yang boleh bergantung balik ke Order (tidak ada siklus).
 @Module({
-  imports: [DonorModule, PaymentModule, CatalogModule],
+  imports: [AdminAuthModule, DonorModule, PaymentModule, CatalogModule],
   providers: [OrderService],
   controllers: [OrderController, OrderPaymentController],
+  exports: [OrderService],
 })
 export class OrderModule {}

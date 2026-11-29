@@ -1,12 +1,49 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AppIcon from "../ui/AppIcon";
 import PetHubLogo from "../ui/PetHubLogo";
+import {
+  getFeedCareMemberSnapshot,
+  parseFeedCareMember,
+} from "../../feedcare/components/FeedCareMemberGate";
+import { getCart } from "../../keranjang/lib/cart-client";
 
 export default function AppHeader() {
   const [isQrOpen, setIsQrOpen] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const syncCartCount = () => {
+      const member = parseFeedCareMember(getFeedCareMemberSnapshot());
+      if (!member) {
+        setCartCount(0);
+        return;
+      }
+      getCart(member.id)
+        .then((cart) => {
+          if (active) setCartCount(cart.itemCount);
+        })
+        .catch(() => {
+          if (active) setCartCount(0);
+        });
+    };
+    syncCartCount();
+    window.addEventListener("storage", syncCartCount);
+    window.addEventListener("pethub-feedcare-member-change", syncCartCount);
+    window.addEventListener("pethub-cart-change", syncCartCount);
+    return () => {
+      active = false;
+      window.removeEventListener("storage", syncCartCount);
+      window.removeEventListener(
+        "pethub-feedcare-member-change",
+        syncCartCount,
+      );
+      window.removeEventListener("pethub-cart-change", syncCartCount);
+    };
+  }, []);
 
   return (
     <header className="relative z-40 shrink-0 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.05)]">
@@ -110,11 +147,16 @@ export default function AppHeader() {
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <Link
-            href="#keranjang"
+            href="/keranjang"
             aria-label="Keranjang belanja"
             className="flex h-9 w-9 items-center justify-center rounded-full text-gray-600 transition-colors hover:bg-[#EEF7F1] hover:text-[#2F7D4A]"
           >
             <AppIcon name="shopping-cart" size={19} />
+            {cartCount > 0 && (
+              <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F28C28] px-1 text-[9px] font-bold text-white">
+                {cartCount > 99 ? "99+" : cartCount}
+              </span>
+            )}
           </Link>
 
           <Link

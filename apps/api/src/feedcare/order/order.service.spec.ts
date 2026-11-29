@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { AppLoggerService } from '../../common/logging/app-logger.service.js';
 import { AuditLogService } from '../../common/logging/audit-log.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { DonorService } from '../donor/donor.service.js';
@@ -33,12 +34,19 @@ describe('OrderService', () => {
   };
 
   const auditMock = { log: vi.fn() };
-  const donorMock = { findByPhone: vi.fn() };
+  const loggerMock = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+  const donorMock = { findByPhone: vi.fn(), findById: vi.fn() };
   const paymentMock = {
     createForOrder: vi.fn(),
+    findVerificationQueue: vi.fn(),
+    findExpiredBefore: vi.fn(),
+    expireIfDue: vi.fn(),
     verify: vi.fn(),
   };
-  const itemMock = { findFeedCareItemById: vi.fn() };
+  const itemMock = {
+    reserveFeedCareStock: vi.fn(),
+    releaseFeedCareStock: vi.fn(),
+  };
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -47,6 +55,7 @@ describe('OrderService', () => {
       providers: [
         OrderService,
         { provide: PrismaService, useValue: prismaMock },
+        { provide: AppLoggerService, useValue: loggerMock },
         { provide: AuditLogService, useValue: auditMock },
         { provide: DonorService, useValue: donorMock },
         { provide: PaymentService, useValue: paymentMock },
@@ -59,6 +68,52 @@ describe('OrderService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('returns verification queue entries with their order and buyer details', async () => {
+    const payment = {
+      id: 'payment-1',
+      orderId: 'order-1',
+      amount: '25000',
+      paidAmount: '25000',
+      proofUrl: '/uploads/payment-proofs/proof.png',
+      updatedAt: '2026-11-27T00:00:00.000Z',
+    };
+    const order = {
+      id: 'order-1',
+      orderNumber: 'FC-20261127-ABC123',
+      donorId: 'donor-1',
+      itemId: 'item-1',
+      quantity: 1,
+      totalAmount: '25000',
+    };
+    paymentMock.findVerificationQueue.mockResolvedValue([payment]);
+    prismaMock.client.orm.public.FeedCareOrder.first.mockResolvedValue(order);
+    donorMock.findById.mockResolvedValue({
+      name: 'Pembeli',
+      email: 'buyer@example.com',
+      phone: '081234567890',
+    });
+
+    await expect(service.findPaymentsForVerification()).resolves.toEqual([
+      {
+        id: 'payment-1',
+        orderId: 'order-1',
+        orderNumber: 'FC-20261127-ABC123',
+        totalAmount: '25000',
+        quantity: 1,
+        itemId: 'item-1',
+        buyer: {
+          name: 'Pembeli',
+          email: 'buyer@example.com',
+          phone: '081234567890',
+        },
+        paymentAmount: '25000',
+        paidAmount: '25000',
+        proofUrl: '/uploads/payment-proofs/proof.png',
+        submittedAt: '2026-11-27T00:00:00.000Z',
+      },
+    ]);
   });
 
   describe('create', () => {
@@ -83,7 +138,7 @@ describe('OrderService', () => {
 
     it('should create an order and initialize payment with the order amount', async () => {
       donorMock.findByPhone.mockResolvedValue({ id: 'donor-1' });
-      itemMock.findFeedCareItemById.mockResolvedValue(itemData);
+      itemMock.reserveFeedCareStock.mockResolvedValue(itemData);
       prismaMock.client.orm.public.FeedCareOrder.create.mockResolvedValue(
         createdOrder,
       );
@@ -94,7 +149,10 @@ describe('OrderService', () => {
       });
 
       expect(donorMock.findByPhone).toHaveBeenCalledWith('628123456789');
-      expect(itemMock.findFeedCareItemById).toHaveBeenCalledWith('item-1');
+      expect(itemMock.reserveFeedCareStock).toHaveBeenCalledWith(
+        'item-1',
+        prismaMock.client,
+      );
       expect(
         prismaMock.client.orm.public.FeedCareOrder.create,
       ).toHaveBeenCalledWith(
@@ -121,7 +179,7 @@ describe('OrderService', () => {
 
     it('creates an order from an eligible catalog item at its decimal price', async () => {
       donorMock.findByPhone.mockResolvedValue({ id: 'donor-1' });
-      itemMock.findFeedCareItemById.mockResolvedValue({
+      itemMock.reserveFeedCareStock.mockResolvedValue({
         id: 'item-1',
         price: '12500.50',
       });
@@ -129,12 +187,19 @@ describe('OrderService', () => {
         id: 'order-item-1',
         totalAmount: '12500.50',
       };
-      prismaMock.client.orm.public.FeedCareOrder.create.mockResolvedValue(itemOrder);
+      prismaMock.client.orm.public.FeedCareOrder.create.mockResolvedValue(
+        itemOrder,
+      );
 
       await service.create({ phone: '628123456789', itemId: 'item-1' });
 
-      expect(itemMock.findFeedCareItemById).toHaveBeenCalledWith('item-1');
-      expect(prismaMock.client.orm.public.FeedCareOrder.create).toHaveBeenCalledWith(
+      expect(itemMock.reserveFeedCareStock).toHaveBeenCalledWith(
+        'item-1',
+        prismaMock.client,
+      );
+      expect(
+        prismaMock.client.orm.public.FeedCareOrder.create,
+      ).toHaveBeenCalledWith(
         expect.objectContaining({
           itemId: 'item-1',
           packageId: null,
@@ -151,7 +216,7 @@ describe('OrderService', () => {
 
     it('should retry with a new order number when the number collides', async () => {
       donorMock.findByPhone.mockResolvedValue({ id: 'donor-1' });
-      itemMock.findFeedCareItemById.mockResolvedValue(itemData);
+      itemMock.reserveFeedCareStock.mockResolvedValue(itemData);
       prismaMock.client.orm.public.FeedCareOrder.create
         .mockRejectedValueOnce({
           sqlState: '23505',
@@ -172,7 +237,7 @@ describe('OrderService', () => {
 
     it('should not retry on errors other than an order number collision', async () => {
       donorMock.findByPhone.mockResolvedValue({ id: 'donor-1' });
-      itemMock.findFeedCareItemById.mockResolvedValue(itemData);
+      itemMock.reserveFeedCareStock.mockResolvedValue(itemData);
       prismaMock.client.orm.public.FeedCareOrder.create.mockRejectedValue(
         new Error('koneksi putus'),
       );
@@ -188,7 +253,7 @@ describe('OrderService', () => {
 
     it('should give up after repeated collisions', async () => {
       donorMock.findByPhone.mockResolvedValue({ id: 'donor-1' });
-      itemMock.findFeedCareItemById.mockResolvedValue(itemData);
+      itemMock.reserveFeedCareStock.mockResolvedValue(itemData);
       prismaMock.client.orm.public.FeedCareOrder.create.mockRejectedValue({
         sqlState: '23505',
         constraint: 'feedCareOrder_orderNumber_key',
@@ -210,7 +275,7 @@ describe('OrderService', () => {
         service.create({ phone: '628123456789', itemId: 'item-1' }),
       ).rejects.toThrow(NotFoundException);
 
-      expect(itemMock.findFeedCareItemById).not.toHaveBeenCalled();
+      expect(itemMock.reserveFeedCareStock).not.toHaveBeenCalled();
       expect(
         prismaMock.client.orm.public.FeedCareOrder.create,
       ).not.toHaveBeenCalled();
@@ -218,8 +283,10 @@ describe('OrderService', () => {
 
     it('should not create an order when the Item is not available for FeedCare', async () => {
       donorMock.findByPhone.mockResolvedValue({ id: 'donor-1' });
-      itemMock.findFeedCareItemById.mockRejectedValue(
-        new NotFoundException('Item FeedCare tidak ditemukan atau tidak tersedia.'),
+      itemMock.reserveFeedCareStock.mockRejectedValue(
+        new NotFoundException(
+          'Item FeedCare tidak ditemukan atau tidak tersedia.',
+        ),
       );
 
       await expect(
@@ -240,6 +307,73 @@ describe('OrderService', () => {
       await expect(service.findById('missing')).rejects.toThrow(
         NotFoundException,
       );
+    });
+  });
+
+  describe('expireUnpaidOrders', () => {
+    it('fails expired orders and restores their reserved stock atomically', async () => {
+      const now = new Date('2026-11-26T15:00:00.000Z');
+      paymentMock.findExpiredBefore.mockResolvedValue([
+        {
+          id: 'payment-1',
+          orderId: 'order-1',
+          status: 'PENDING',
+        },
+      ]);
+      paymentMock.expireIfDue.mockResolvedValue({
+        id: 'payment-1',
+        orderId: 'order-1',
+        status: 'FAILED',
+      });
+      prismaMock.client.orm.public.FeedCareOrder.first.mockResolvedValue({
+        id: 'order-1',
+        status: 'PENDING',
+        itemId: 'item-1',
+        quantity: 1,
+      });
+      orderUpdate.mockResolvedValue({ id: 'order-1', status: 'FAILED' });
+
+      await service.expireUnpaidOrders(now);
+
+      expect(paymentMock.findExpiredBefore).toHaveBeenCalledWith(
+        new Date('2026-11-26T14:50:00.000Z'),
+      );
+      expect(paymentMock.expireIfDue).toHaveBeenCalledWith(
+        'order-1',
+        new Date('2026-11-26T14:50:00.000Z'),
+        prismaMock.client,
+      );
+      expect(itemMock.releaseFeedCareStock).toHaveBeenCalledWith(
+        'item-1',
+        1,
+        prismaMock.client,
+      );
+      expect(orderUpdate).toHaveBeenCalledWith({ status: 'FAILED' });
+      expect(auditMock.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'FEEDCARE_PAYMENT_EXPIRED',
+          entityId: 'payment-1',
+          newValue: {
+            status: 'FAILED',
+            orderId: 'order-1',
+            stockRestored: true,
+          },
+        }),
+        prismaMock.client,
+      );
+    });
+
+    it('does not restore stock if the payment is no longer eligible to expire', async () => {
+      paymentMock.findExpiredBefore.mockResolvedValue([
+        { id: 'payment-1', orderId: 'order-1', status: 'PENDING' },
+      ]);
+      paymentMock.expireIfDue.mockResolvedValue(null);
+
+      await service.expireUnpaidOrders(new Date('2026-11-26T15:00:00.000Z'));
+
+      expect(itemMock.releaseFeedCareStock).not.toHaveBeenCalled();
+      expect(orderUpdate).not.toHaveBeenCalled();
+      expect(auditMock.log).not.toHaveBeenCalled();
     });
   });
 

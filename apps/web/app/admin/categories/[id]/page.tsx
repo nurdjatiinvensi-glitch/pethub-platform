@@ -1,9 +1,6 @@
 import Link from "next/link";
 import CategorySubcategories from "../components/CategorySubcategories";
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/+$/, "");
+import { fetchAdminApi } from "../../lib/admin-api";
 
 type Category = {
   id: string;
@@ -50,12 +47,9 @@ export default async function CategoryDetailPage({
 
   try {
     const [categoryResponse, subcategoryResponse] = await Promise.all([
-      fetch(`${API_URL}/catalog/categories/${id}`, {
-        cache: "no-store",
-      }),
-      fetch(
-        `${API_URL}/catalog/subcategories?categoryId=${encodeURIComponent(id)}&includeInactive=true`,
-        { cache: "no-store" },
+      fetchAdminApi(`/catalog/categories/${id}`),
+      fetchAdminApi(
+        `/catalog/subcategories?categoryId=${encodeURIComponent(id)}&includeInactive=true`,
       ),
     ]);
 

@@ -41,6 +41,7 @@ export default function CategoryEditForm({ category }: { category: Category }) {
         `${API_URL}/catalog/categories/${category.id}`,
         {
           method: "PUT",
+          credentials: "include",
           headers: {
             "Content-Type": "application/json",
           },

@@ -37,6 +37,7 @@ export default function ItemActions({
         `${API_URL}/catalog/items/${itemId}/status`,
         {
           method: "PATCH",
+          credentials: "include",
           headers: {
             "Content-Type": "application/json",
           },
