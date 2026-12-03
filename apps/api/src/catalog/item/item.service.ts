@@ -52,7 +52,24 @@ export class ItemService {
 
   async findMarketplaceItems() {
     const items = await this.prisma.client.orm.public.Item.all();
-    return items.filter((item) => item.isActive && item.itemType === 'PRODUCT');
+    const categories = await this.prisma.client.orm.public.Category.all();
+    return items
+      .filter((item) => item.isActive && item.itemType === 'PRODUCT')
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        description: item.description,
+        price: String(item.price),
+        stock: item.stock,
+        imageUrl: item.imageUrl,
+        itemType: item.itemType,
+        isActive: item.isActive,
+        ownerType: item.ownerType,
+        ownerId: item.ownerId,
+        categoryId: item.categoryId,
+        categoryName:
+          categories.find((c) => c.id === item.categoryId)?.name ?? 'Lainnya',
+      }));
   }
 
   async findPurchasableProduct(id: string) {

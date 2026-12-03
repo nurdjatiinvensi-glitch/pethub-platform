@@ -120,6 +120,8 @@ export class ItemController {
 
   // GET: Detail Item
   @Get(':id')
+  @UseGuards(AdminSessionGuard)
+  @RequireAdminRoles('ADMIN')
   findOne(@Param('id') id: string) {
     return this.itemService.findOne(id);
   }

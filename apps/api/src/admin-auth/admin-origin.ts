@@ -5,6 +5,9 @@ export function allowedAdminOrigins() {
     ...new Set([
       ...LOCAL_WEB_ORIGINS,
       ...(process.env.WEB_ORIGIN ? [process.env.WEB_ORIGIN] : []),
+      'https://pethub-vercel-ready.vercel.app',
+      ...(process.env.VERCEL_URL ? ['https://' + process.env.VERCEL_URL] : []),
+      'http://localhost:8768',
     ]),
   ];
 }

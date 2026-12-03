@@ -79,4 +79,25 @@ export class DonorService {
       email,
     });
   }
+
+  // Dipakai keranjang pengunjung (guest-cart): satu donor tamu per cookie sesi.
+  // guestKey adalah hash token cookie, bukan nomor telepon asli.
+  async findOrCreateGuestDonor(guestKey: string) {
+    if (!/^[0-9a-f]{64}$/.test(guestKey)) {
+      throw new BadRequestException('Sesi pengunjung tidak valid.');
+    }
+    const phone = `guest:${guestKey}`;
+    const existing = await this.findByPhone(phone);
+    if (existing) return existing;
+    try {
+      return await this.prisma.client.orm.public.Donor.create({
+        phone,
+        name: 'Pengunjung PetHub',
+      });
+    } catch (error) {
+      const raced = await this.findByPhone(phone);
+      if (raced) return raced;
+      throw error;
+    }
+  }
 }
