@@ -77,3 +77,32 @@ body[data-view=feed] .page-return{position:absolute;z-index:5;top:25px;left:max(
   .fc-editorial-photo{width:39%;height:180px;min-width:126px;border-width:5px}
   .fc-editorial-message h1{font-size:clamp(40px,10vw,50px)}
 }
+
+/* FeedCare tersambung backend: pilihan item, data donatur, pembayaran QRIS */
+.fc-package-number.fc-item-name{font:400 22px/1.15 'Lilita One',sans-serif;overflow-wrap:anywhere}
+.fc-package-grid button:disabled{opacity:.55;cursor:not-allowed}
+.fc-loading{grid-column:1/-1;margin:0;padding:18px;border:2px dashed var(--fc-ink);border-radius:20px;text-align:center;font-weight:700}
+.fc-donor-form{display:grid;gap:6px;text-align:left}
+.fc-donor-form label{font-size:12px;font-weight:800}
+.fc-donor-form input,.fc-proof-form input{width:100%;min-height:42px;padding:9px 12px;border:2px solid var(--fc-ink);border-radius:14px;background:#fffdf8;color:#173d29;font:inherit}
+.fc-donor-form .fc-primary{margin-top:10px;width:100%}
+.fc-payment{padding:26px;border:3px solid var(--fc-ink);border-radius:28px;background:#fffdf8;box-shadow:4px 4px 0 var(--fc-ink)}
+.fc-payment .fc-total{border-color:#cfe0cf}
+.fc-payment-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:26px;align-items:start}
+.fc-pay-info p{margin:0 0 12px;line-height:1.5}
+.fc-status-chip{padding:7px 13px;border:2px solid var(--fc-ink);border-radius:20px;background:#fff1d5;font-weight:900;font-size:12px;white-space:nowrap}
+.fc-status-chip[data-state=PAID]{background:#bfe5c6}
+.fc-status-chip[data-state=VERIFYING]{background:#d8ecff}
+.fc-status-chip[data-state=REJECTED],.fc-status-chip[data-state=FAILED]{background:#ffd6cc}
+.fc-countdown strong{font:400 24px/1 'Lilita One',sans-serif}
+.fc-reject-reason{padding:10px 12px;border-radius:12px;background:#ffe9e3}
+.fc-proof-form{display:grid;gap:6px}
+.fc-proof-form label{font-size:12px;font-weight:800}
+.fc-proof-form .fc-primary{margin-top:8px}
+.fc-qris{margin:0;padding:14px;border:2px solid var(--fc-ink);border-radius:22px;background:#fff}
+.fc-qris img{display:block;width:100%;height:auto;border-radius:12px}
+.fc-qris figcaption{font-size:12px;line-height:1.5}
+.fc-qris ol{padding-left:18px;margin:12px 0 8px}
+.fc-save-result[role=alert]:not([hidden]){color:#8a2b12;font-weight:700}
+.fc-summary .fc-save-result[role=alert]:not([hidden]){color:#ffe1d6}
+@media(max-width:760px){.fc-payment{padding:20px;border-radius:24px}.fc-payment-grid{grid-template-columns:1fr}.fc-payment .fc-section-title{flex-wrap:wrap}}

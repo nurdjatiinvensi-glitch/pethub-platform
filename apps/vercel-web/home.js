@@ -182,7 +182,7 @@ function feed() {
       <input id="hv-feed-range" class="hv-range" type="range" min="0" max="3" step="1" value="1" data-feed-range aria-valuetext="10 porsi, Rp100.000">
       <div class="hv-stops">${PACKS.map(([n], i) => `<button type="button" data-feed-stop="${i}">${n}</button>`).join('')}</div>
       <button type="button" class="hv-btn" data-feed-go>Lanjut ke FeedCare</button>
-      <small class="hv-fine">Belum ada pembayaran. Kamu bisa meninjau pilihan di halaman FeedCare.</small></div></section>`;
+      <small class="hv-fine">Pembayaran lewat QRIS di halaman FeedCare.</small></div></section>`;
 }
 
 function articles(c) {
@@ -215,7 +215,7 @@ function render(c) {
   const feedcareSlides = [
     {image:'feedcare-banner-1-illustrated.webp',title:'Beli makanannya.<br>Bantu berikan.',description:'Pilih porsinya dan ikut menjaga harapan mereka.',alt:'Relawan memberi makan kucing dan anjing di taman.'},
     {image:'feedcare-banner-2-illustrated.webp',title:'Satu mangkuk,<br>banyak arti.',description:'Bersama, kita siapkan porsi untuk hewan terlantar.',alt:'Beberapa kucing menunggu makanan yang disiapkan relawan.'},
-    {image:'feedcare-banner-3-illustrated.webp',title:'Kenali cara<br>berbagi.',description:'Lihat pilihan porsi dan simpan rencana berbagimu.',alt:'Relawan menyerahkan makanan kepada penjaga kucing komunitas.'}
+    {image:'feedcare-banner-3-illustrated.webp',title:'Kenali cara<br>berbagi.',description:'Pilih makanan, bayar lewat QRIS, dan ikuti kabarnya.',alt:'Relawan menyerahkan makanan kepada penjaga kucing komunitas.'}
   ];
   const banners = () => `<section class="fc-carousel fc-coverflow" aria-label="Program FeedCare" aria-roledescription="carousel"><div class="fc-slides">${feedcareSlides.map((slide,i)=>`<button type="button" class="fc-slide" data-fc-slide="${i}" data-position="${i===0?'center':i===1?'right':'left'}" data-route="feed" aria-label="${i===0?'Kenali FeedCare':'Tampilkan banner '+(i+1)}"><img src="assets/${slide.image}" alt="${slide.alt}" width="1800" height="600"><span class="fc-slide-copy"><span class="fc-slide-kicker">FeedCare · Berbagi untuk mereka</span><strong>${slide.title}</strong><span class="fc-slide-description">${slide.description}</span><span class="fc-slide-cta">Kenali FeedCare <span aria-hidden="true">→</span></span></span></button>`).join('')}</div><div class="fc-indicators" aria-label="Pilih banner FeedCare">${feedcareSlides.map((_,i)=>`<button type="button" data-fc-dot="${i}" aria-label="Tampilkan banner ${i+1}" aria-pressed="${i===0}"></button>`).join('')}</div></section>`;
   const partners = () => `<section class="hy-partners"><div class="hy-section-head"><div><span class="hy-label">Iklan / Mitra</span><h2>Tumbuh bersama PetHub.</h2></div><span class="partner-note">Ruang kerja sama</span></div><div class="partner-grid">${[['Promosikan merek Anda','Kenalkan produk dan layanan kepada pecinta hewan.','shop'],['Dukung program PetHub','Buka peluang dukungan untuk FeedCare dan kegiatan komunitas.','feed'],['Jadi bagian ekosistem','Ruang untuk klinik, penyedia layanan, dan komunitas.','community']].map(([title,desc,ico])=>`<article class="partner-card"><span class="partner-icon">${c.icon(ico)}</span><span class="partner-label">Iklan / Mitra</span><h3>${title}</h3><p>${desc}</p><button class="hv-btn hv-btn-sm hv-btn-ghost" data-partner>Kenali kerja sama</button></article>`).join('')}</div></section>`;
