@@ -46,14 +46,13 @@ describe('PaymentProofService', () => {
     };
     paymentService.submitProof.mockResolvedValue({ status: 'VERIFYING' });
 
-    await expect(service.submitProof('order-1', 15000, file)).resolves.toEqual({
+    await expect(service.submitProof('order-1', file)).resolves.toEqual({
       status: 'VERIFYING',
     });
 
     expect(imageStorage.save).toHaveBeenCalledWith(file, 'payment-proofs');
     expect(paymentService.submitProof).toHaveBeenCalledWith(
       'order-1',
-      15000,
       '/uploads/payment-proofs/proof.png',
     );
     expect(imageStorage.remove).not.toHaveBeenCalled();
@@ -68,9 +67,7 @@ describe('PaymentProofService', () => {
     const failure = new BadRequestException('Payment expired');
     paymentService.submitProof.mockRejectedValue(failure);
 
-    await expect(service.submitProof('order-1', 15000, file)).rejects.toBe(
-      failure,
-    );
+    await expect(service.submitProof('order-1', file)).rejects.toBe(failure);
 
     expect(imageStorage.remove).toHaveBeenCalledWith(
       'uploads/payment-proofs/proof.png',
@@ -79,7 +76,7 @@ describe('PaymentProofService', () => {
 
   it('requires an uploaded file', async () => {
     await expect(
-      service.submitProof('order-1', 15000, undefined),
+      service.submitProof('order-1', undefined),
     ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(imageStorage.save).not.toHaveBeenCalled();

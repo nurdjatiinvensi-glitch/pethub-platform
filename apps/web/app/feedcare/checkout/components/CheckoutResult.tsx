@@ -5,34 +5,37 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
-import type { FeedCareOrder, FeedCareItem } from "../lib/feedcare-checkout";
+import { getApiBaseUrl } from "../../../lib/api-url";
+import type {
+  FeedCareBank,
+  FeedCareOrder,
+  FeedCareItem,
+  FeedCarePaymentMethod,
+} from "../lib/feedcare-checkout";
 import { formatRupiah } from "../lib/feedcare-checkout";
 
 const PAYMENT_WINDOW_MS = 10 * 60 * 1000;
 const MAX_PROOF_SIZE = 2 * 1024 * 1024;
 const ACCEPTED_PROOF_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/$/, "");
-
 type Props = {
   selectedItem: FeedCareItem;
   fullName: string;
   order: FeedCareOrder;
+  paymentMethod: FeedCarePaymentMethod;
+  bank: FeedCareBank | "";
 };
 
 export default function CheckoutResult({
   selectedItem,
   fullName,
   order,
+  paymentMethod,
+  bank,
 }: Props) {
   const [secondsRemaining, setSecondsRemaining] = useState(
     PAYMENT_WINDOW_MS / 1000,
   );
   const [paymentStatus, setPaymentStatus] = useState(order.status);
-  const [paidAmount, setPaidAmount] = useState(
-    String(Number(order.totalAmount)),
-  );
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [isSubmittingProof, setIsSubmittingProof] = useState(false);
   const [proofError, setProofError] = useState("");
@@ -69,23 +72,16 @@ export default function CheckoutResult({
       return;
     }
 
-    const amount = Number(paidAmount);
-    if (!Number.isFinite(amount) || amount <= 0) {
-      setProofError("Nominal pembayaran harus lebih dari nol.");
-      return;
-    }
-
     setProofError("");
     setProofMessage("");
     setIsSubmittingProof(true);
 
     try {
       const formData = new FormData();
-      formData.append("paidAmount", String(amount));
       formData.append("proof", proofFile);
 
       const response = await fetch(
-        `${API_URL}/feedcare/payments/order/${encodeURIComponent(order.id)}/proof`,
+        `${getApiBaseUrl()}/feedcare/payments/order/${encodeURIComponent(order.id)}/proof`,
         { method: "POST", body: formData },
       );
       const result = (await response.json().catch(() => null)) as
@@ -147,8 +143,9 @@ export default function CheckoutResult({
             Selesaikan Pembayaran
           </h1>
           <p className="mt-3 text-center text-sm leading-6 text-gray-500">
-            Pindai QRIS PetHub.id menggunakan aplikasi pembayaran yang mendukung
-            QRIS, lalu bayar sesuai nominal tagihan di bawah.
+            {paymentMethod === "QRIS"
+              ? "Pindai QRIS PetHub.id menggunakan aplikasi pembayaran yang mendukung QRIS, lalu bayar sesuai nominal tagihan di bawah."
+              : `Transfer ke rekening simulasi ${bank} sesuai nominal tagihan di bawah.`}
           </p>
 
           <div className="mt-7 rounded-xl border border-gray-200 p-5">
@@ -164,6 +161,9 @@ export default function CheckoutResult({
               </span>
             </div>
 
+            <p className="mt-3 text-xs leading-5 text-gray-500">
+              Nominal pembayaran ditetapkan oleh sistem dan tidak dapat diubah.
+            </p>
             <p className="mt-3 text-xs leading-5 text-gray-500">
               Status pesanan: {order.status}
             </p>
@@ -242,25 +242,6 @@ export default function CheckoutResult({
             <form onSubmit={submitProof} className="mt-5 space-y-4">
               <div>
                 <label
-                  htmlFor="paid-amount"
-                  className="mb-1.5 block text-sm font-medium text-gray-800"
-                >
-                  Nominal yang dibayar
-                </label>
-                <input
-                  id="paid-amount"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  required
-                  value={paidAmount}
-                  onChange={(event) => setPaidAmount(event.target.value)}
-                  className="min-h-11 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900"
-                />
-              </div>
-
-              <div>
-                <label
                   htmlFor="payment-proof"
                   className="mb-1.5 block text-sm font-medium text-gray-800"
                 >
@@ -297,34 +278,64 @@ export default function CheckoutResult({
         </section>
 
         <section className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-9">
-          <h2 className="text-lg font-bold text-gray-900">Pembayaran QRIS</h2>
+          <h2 className="text-lg font-bold text-gray-900">
+            {paymentMethod === "QRIS" ? "Pembayaran QRIS" : "Transfer Bank"}
+          </h2>
 
-          <div className="mx-auto mt-5 max-w-sm rounded-2xl border border-gray-200 bg-white p-4">
-            <Image
-              src="/images/qris/qris-pethub.id.jpeg"
-              alt="QRIS resmi PetHub.id untuk pembayaran FeedCare"
-              width={480}
-              height={480}
-              className="h-auto w-full rounded-lg object-contain"
-              priority
-            />
-          </div>
+          {paymentMethod === "QRIS" ? (
+            <div className="mx-auto mt-5 max-w-sm rounded-2xl border border-gray-200 bg-white p-4">
+              <Image
+                src="/images/qris/qris-pethub.id.jpeg"
+                alt="QRIS resmi PetHub.id untuk pembayaran FeedCare"
+                width={480}
+                height={480}
+                className="h-auto w-full rounded-lg object-contain"
+                priority
+              />
+            </div>
+          ) : (
+            <dl className="mt-5 space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-gray-500">Bank</dt>
+                <dd className="font-semibold text-gray-900">{bank}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-gray-500">Nomor rekening (simulasi)</dt>
+                <dd className="font-semibold text-gray-900">0000 0000 0000</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-gray-500">Atas nama</dt>
+                <dd className="font-semibold text-gray-900">PetHub (Demo)</dd>
+              </div>
+            </dl>
+          )}
 
           <ol className="mt-5 list-decimal space-y-2 pl-5 text-sm leading-6 text-gray-600">
-            <li>
-              Buka aplikasi mobile banking atau dompet digital yang mendukung
-              QRIS.
-            </li>
-            <li>Pindai kode QRIS PetHub.id di atas.</li>
-            <li>Masukkan nominal pembayaran persis sesuai total tagihan.</li>
+            {paymentMethod === "QRIS" ? (
+              <>
+                <li>
+                  Buka aplikasi mobile banking atau dompet digital yang mendukung
+                  QRIS.
+                </li>
+                <li>Pindai kode QRIS PetHub.id di atas.</li>
+              </>
+            ) : (
+              <>
+                <li>Buka aplikasi mobile banking {bank}.</li>
+                <li>Gunakan detail rekening simulasi di atas.</li>
+              </>
+            )}
+            <li>Bayar sesuai nominal tagihan yang ditampilkan di atas.</li>
             <li>Selesaikan pembayaran dan simpan bukti transaksi.</li>
           </ol>
 
           <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">
-            <strong>Penting:</strong> QRIS ini digunakan bersama dan tidak
-            otomatis mengonfirmasi pembayaran ke PetHub. Simpan bukti
-            pembayaran. Pesanan belum dianggap lunas sampai pembayaran
-            diverifikasi.
+            <strong>Penting:</strong>{" "}
+            {paymentMethod === "QRIS"
+              ? "QRIS ini digunakan bersama dan tidak otomatis mengonfirmasi pembayaran ke PetHub."
+              : "Detail rekening ini hanya dummy untuk simulasi. Jangan lakukan transfer ke rekening tersebut."}{" "}
+            Simpan bukti pembayaran. Pesanan belum dianggap lunas sampai
+            pembayaran diverifikasi.
           </div>
         </section>
 

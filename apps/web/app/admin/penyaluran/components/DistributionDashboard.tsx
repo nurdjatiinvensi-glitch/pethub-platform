@@ -10,6 +10,8 @@ import {
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 
+import { getApiBaseUrl } from "../../../lib/api-url";
+
 type DistributionStatus =
   "AVAILABLE" | "ACCEPTED" | "SUBMITTED" | "REJECTED" | "VERIFIED";
 
@@ -145,9 +147,6 @@ function getLocationError(error: unknown) {
   return "Pengambilan lokasi GPS melewati batas waktu. Silakan coba lagi.";
 }
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/+$/, "");
 const MIN_PHOTOS = 3;
 const MAX_PHOTOS = 20;
 
@@ -187,7 +186,7 @@ export default function DistributionDashboard({
     setIsLoading(true);
     setError("");
     try {
-      const response = await fetch(`${API_URL}/feedcare/distributions`, {
+      const response = await fetch(`${getApiBaseUrl()}/feedcare/distributions`, {
         cache: "no-store",
         credentials: "include",
       });
@@ -219,7 +218,7 @@ export default function DistributionDashboard({
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_URL}/feedcare/distributions`, {
+    fetch(`${getApiBaseUrl()}/feedcare/distributions`, {
       cache: "no-store",
       credentials: "include",
     })
@@ -328,7 +327,7 @@ export default function DistributionDashboard({
     setMessage("");
     try {
       const response = await fetch(
-        `${API_URL}/feedcare/distributions/orders/${encodeURIComponent(entry.orderId)}/accept`,
+        `${getApiBaseUrl()}/feedcare/distributions/orders/${encodeURIComponent(entry.orderId)}/accept`,
         { method: "POST", credentials: "include" },
       );
       const result: unknown = await response.json().catch(() => null);
@@ -466,7 +465,7 @@ export default function DistributionDashboard({
       });
 
       const response = await fetch(
-        `${API_URL}/feedcare/distributions/${encodeURIComponent(selectedEntry.distributionId)}/submissions`,
+        `${getApiBaseUrl()}/feedcare/distributions/${encodeURIComponent(selectedEntry.distributionId)}/submissions`,
         {
           method: "POST",
           credentials: "include",
@@ -514,7 +513,7 @@ export default function DistributionDashboard({
     setMessage("");
     try {
       const response = await fetch(
-        `${API_URL}/feedcare/distributions/${encodeURIComponent(distributionId)}/${decision}`,
+        `${getApiBaseUrl()}/feedcare/distributions/${encodeURIComponent(distributionId)}/${decision}`,
         {
           method: "PATCH",
           credentials: "include",
@@ -969,13 +968,13 @@ function EvidenceGallery({ evidence }: { evidence: Evidence[] }) {
           className="overflow-hidden rounded-xl border border-gray-200"
         >
           <a
-            href={`${API_URL}${photo.imageUrl}`}
+            href={`${getApiBaseUrl()}${photo.imageUrl}`}
             target="_blank"
             rel="noreferrer"
             className="block"
           >
             <Image
-              src={`${API_URL}${photo.imageUrl}`}
+              src={`${getApiBaseUrl()}${photo.imageUrl}`}
               alt={`Bukti penyaluran ${index + 1}`}
               width={640}
               height={360}

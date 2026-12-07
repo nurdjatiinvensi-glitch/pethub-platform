@@ -3,9 +3,7 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/$/, "");
+import { getApiBaseUrl } from "../../../lib/api-url";
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -48,7 +46,7 @@ export default function ItemImageUpload({
     body.append("image", file);
 
     try {
-      const response = await fetch(`${API_URL}/catalog/items/upload-image`, {
+      const response = await fetch(`${getApiBaseUrl()}/catalog/items/upload-image`, {
         method: "POST",
         credentials: "include",
         body,
@@ -77,7 +75,7 @@ export default function ItemImageUpload({
   }
 
   const previewUrl = value.startsWith("/uploads/")
-    ? `${API_URL}${value}`
+    ? `${getApiBaseUrl()}${value}`
     : value;
 
   return (

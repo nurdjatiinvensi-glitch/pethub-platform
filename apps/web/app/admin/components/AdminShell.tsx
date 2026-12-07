@@ -7,6 +7,7 @@ import AdminPasswordChecklist, {
 } from "./AdminPasswordChecklist";
 import AdminHeader from "./AdminHeader";
 import AdminSidebar from "./AdminSidebar";
+import { getApiBaseUrl } from "../../lib/api-url";
 
 export default function AdminShell({
   children,
@@ -28,12 +29,8 @@ export default function AdminShell({
   const router = useRouter();
 
   async function logout() {
-    const apiUrl = (
-      process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-    ).replace(/\/+$/, "");
-
     try {
-      const response = await fetch(`${apiUrl}/admin/auth/logout`, {
+      const response = await fetch(`${getApiBaseUrl()}/admin/auth/logout`, {
         method: "POST",
         credentials: "include",
       });
@@ -74,10 +71,7 @@ export default function AdminShell({
 
     setIsChangingPassword(true);
     try {
-      const apiUrl = (
-        process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-      ).replace(/\/+$/, "");
-      const response = await fetch(`${apiUrl}/admin/auth/password`, {
+      const response = await fetch(`${getApiBaseUrl()}/admin/auth/password`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },

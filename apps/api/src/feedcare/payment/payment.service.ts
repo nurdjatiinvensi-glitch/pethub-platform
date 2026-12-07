@@ -23,6 +23,7 @@ export class PaymentService {
     orderId: string,
     amount: number | string,
     db: DbContext = this.prisma.client,
+    method = 'QRIS',
   ) {
     const existingPayment = await db.orm.public.Payment.first({
       orderId,
@@ -35,15 +36,13 @@ export class PaymentService {
     return db.orm.public.Payment.create({
       orderId,
       amount: String(amount),
-      method: 'QRIS',
+      method,
       status: 'PENDING',
     });
   }
 
   async findByOrder(orderId: string, db: DbContext = this.prisma.client) {
-    const payment = await db.orm.public.Payment.first({
-      orderId,
-    });
+    const payment = await this.findForOrder(orderId, db);
 
     if (!payment) {
       throw new NotFoundException(
@@ -52,6 +51,10 @@ export class PaymentService {
     }
 
     return payment;
+  }
+
+  async findForOrder(orderId: string, db: DbContext = this.prisma.client) {
+    return db.orm.public.Payment.first({ orderId });
   }
 
   async findVerificationQueue() {
@@ -89,7 +92,11 @@ export class PaymentService {
       }));
   }
 
-  async submitProof(orderId: string, paidAmount: number, proofUrl: string) {
+  async submitProof(
+    orderId: string,
+    proofUrl: string,
+    submittedAmount?: number,
+  ) {
     return this.prisma.client.transaction(async (tx) => {
       const payment = await this.findByOrder(orderId, tx);
 
@@ -111,9 +118,20 @@ export class PaymentService {
         );
       }
 
-      if (!Number.isFinite(paidAmount) || paidAmount <= 0) {
+      const expectedAmount = Number(payment.amount);
+      if (!Number.isFinite(expectedAmount) || expectedAmount <= 0) {
         throw new BadRequestException(
-          'Nominal pembayaran harus lebih dari nol.',
+          'Nominal pembayaran yang ditetapkan sistem tidak valid.',
+        );
+      }
+
+      if (
+        submittedAmount !== undefined &&
+        (!Number.isFinite(submittedAmount) ||
+          submittedAmount !== expectedAmount)
+      ) {
+        throw new BadRequestException(
+          'Nominal pembayaran harus sesuai dengan tagihan dari sistem.',
         );
       }
 
@@ -122,7 +140,7 @@ export class PaymentService {
       }
 
       const changed = await transitionPayment(tx, payment.id, payment.status, {
-        paidAmount: String(paidAmount),
+        paidAmount: String(payment.amount),
         proofUrl: proofUrl.trim(),
         rejectionReason: null,
         status: 'VERIFYING',

@@ -3,10 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { useState } from "react";
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/+$/, "");
+import { getApiBaseUrl } from "../../../lib/api-url";
 
 type Category = {
   id: string;
@@ -38,7 +35,7 @@ export default function CategoryEditForm({ category }: { category: Category }) {
 
     try {
       const response = await fetch(
-        `${API_URL}/catalog/categories/${category.id}`,
+        `${getApiBaseUrl()}/catalog/categories/${category.id}`,
         {
           method: "PUT",
           credentials: "include",

@@ -3,9 +3,15 @@ import { formatRupiah } from "../lib/feedcare-checkout";
 
 type Props = {
   selectedItem: FeedCareItem;
+  canSubmit: boolean;
+  isSubmitting: boolean;
 };
 
-export default function CheckoutSummary({ selectedItem }: Props) {
+export default function CheckoutSummary({
+  selectedItem,
+  canSubmit,
+  isSubmitting,
+}: Props) {
   return (
     <aside className="h-fit rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 lg:sticky lg:top-6">
       <h2 className="text-lg font-bold text-gray-900">Ringkasan Pesanan</h2>
@@ -46,8 +52,8 @@ export default function CheckoutSummary({ selectedItem }: Props) {
 
       <button
         type="submit"
-        disabled={false}
-        className="mt-6 min-h-12 w-full rounded-xl bg-[#2F7D4A] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#276A3F]"
+        disabled={!canSubmit || isSubmitting}
+        className="mt-6 min-h-12 w-full rounded-xl bg-[#2F7D4A] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#276A3F] disabled:cursor-not-allowed disabled:opacity-60"
       >
         Buat Pesanan &amp; Lanjutkan Pembayaran
       </button>

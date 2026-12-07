@@ -131,6 +131,24 @@ export class OrderService implements OnModuleInit, OnModuleDestroy {
       throw new BadRequestException('Item FeedCare wajib dipilih.');
     }
 
+    const requestedMethod = data.paymentMethod ?? 'QRIS';
+    let paymentMethod = 'QRIS';
+    if (requestedMethod === 'BANK_TRANSFER') {
+      const bank =
+        typeof data.bank === 'string' ? data.bank.trim().toUpperCase() : '';
+      if (!bank || !['BCA', 'BRI', 'BNI', 'MANDIRI'].includes(bank)) {
+        throw new BadRequestException(
+          'Pilih bank yang tersedia untuk transfer bank.',
+        );
+      }
+      paymentMethod = `BANK_TRANSFER:${bank}`;
+    } else if (
+      requestedMethod !== 'QRIS' ||
+      (data.bank !== undefined && data.bank !== '')
+    ) {
+      throw new BadRequestException('Metode pembayaran tidak valid.');
+    }
+
     const donor = await this.donorService.findByPhone(data.phone);
 
     if (!donor) {
@@ -164,6 +182,7 @@ export class OrderService implements OnModuleInit, OnModuleDestroy {
             order.id,
             order.totalAmount,
             tx,
+            paymentMethod,
           );
 
           return order;
@@ -178,6 +197,58 @@ export class OrderService implements OnModuleInit, OnModuleDestroy {
         }
       }
     }
+  }
+
+  async findForDonor(donorId: string) {
+    if (!donorId.trim()) {
+      throw new BadRequestException('ID akun member wajib diisi.');
+    }
+
+    const orders = await this.prisma.client.orm.public.FeedCareOrder.where({
+      donorId,
+    }).all();
+
+    return Promise.all(
+      orders
+        .slice()
+        .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+        .map(async (order) => {
+          const [payment, item, feedCarePackage] = await Promise.all([
+            this.paymentService.findForOrder(order.id),
+            order.itemId ? this.itemService.findOne(order.itemId) : null,
+            order.packageId
+              ? this.prisma.client.orm.public.FeedCarePackage.first({
+                  id: order.packageId,
+                })
+              : null,
+          ]);
+
+          return {
+            id: order.id,
+            orderNumber: order.orderNumber,
+            itemName: item?.name ?? feedCarePackage?.name ?? 'Kontribusi FeedCare',
+            quantity: order.quantity,
+            totalAmount: String(order.totalAmount),
+            status: order.status,
+            createdAt: order.createdAt,
+            paymentStatus: payment?.status ?? null,
+            paymentVerifiedAt: payment?.verifiedAt ?? null,
+            paymentRejectionReason: payment?.rejectionReason ?? null,
+            distribution: null,
+          };
+        }),
+    );
+  }
+
+  async findOrderIdsForDonor(donorId: string) {
+    if (!donorId.trim()) {
+      throw new BadRequestException('ID akun member wajib diisi.');
+    }
+
+    const orders = await this.prisma.client.orm.public.FeedCareOrder.where({
+      donorId,
+    }).all();
+    return orders.map((order) => order.id);
   }
 
   async findById(orderId: string, db: DbContext = this.prisma.client) {
@@ -256,6 +327,7 @@ export class OrderService implements OnModuleInit, OnModuleDestroy {
             email: donor.email,
             phone: donor.phone,
           },
+          method: payment.method,
           paymentAmount: payment.amount,
           paidAmount: payment.paidAmount,
           proofUrl: payment.proofUrl,

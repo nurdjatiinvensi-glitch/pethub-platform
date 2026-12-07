@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import ItemImageUpload from "./ItemImageUpload";
+import { getApiBaseUrl } from "../../../lib/api-url";
 
 type Category = {
   id: string;
@@ -21,10 +22,6 @@ type Specification = {
   name: string;
   value: string;
 };
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/$/, "");
 
 function normalizeList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data as T[];
@@ -103,7 +100,7 @@ export default function ItemCreateForm({
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`${API_URL}/catalog/items/merchant-owners`, {
+    fetch(`${getApiBaseUrl()}/catalog/items/merchant-owners`, {
       cache: "no-store",
       credentials: "include",
       signal: controller.signal,
@@ -145,7 +142,7 @@ export default function ItemCreateForm({
 
       try {
         const response = await fetch(
-          `${API_URL}/catalog/subcategories?categoryId=${encodeURIComponent(form.categoryId)}`,
+          `${getApiBaseUrl()}/catalog/subcategories?categoryId=${encodeURIComponent(form.categoryId)}`,
           { cache: "no-store", signal: controller.signal },
         );
 
@@ -224,7 +221,7 @@ export default function ItemCreateForm({
         ),
       };
 
-      const response = await fetch(`${API_URL}/catalog/items`, {
+      const response = await fetch(`${getApiBaseUrl()}/catalog/items`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },

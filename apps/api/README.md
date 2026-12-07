@@ -153,9 +153,67 @@ one number, and one special character. The default password is for initial
 bootstrap only; starting the API again will not reset a password that was
 changed.
 
+FeedCare member registration uses an email address, phone number, and password;
+members sign in with their email address and password. Passwords are stored as
+scrypt hashes, and sign-in creates an HttpOnly session cookie that lasts 30
+days. Set `SESSION_COOKIE_DOMAIN` to the shared parent domain when the deployed
+web app and API use different subdomains.
+
+The signed-in member dashboard loads personal order history from
+`GET /feedcare/orders/mine` and distribution progress from
+`GET /feedcare/distributions/mine`. Both endpoints require the FeedCare member
+session cookie and only return records associated with that session.
+
 Set `WEB_ORIGIN` in the API environment to the exact deployed web origin,
 including scheme and port when applicable, with no path. State-changing admin
 requests are accepted only from that origin. If the web app and API use
 different subdomains, set `ADMIN_COOKIE_DOMAIN` to their shared parent domain
 so the HttpOnly session cookie is available to both. Camera and GPS capture
 require HTTPS in production; localhost is supported for development.
+
+## Marketplace
+
+Marketplace is a separate `MarketplaceModule` in the modular monolith and
+uses the shared `CatalogModule` for product/category data. FeedCare and
+Marketplace do not maintain duplicate product catalogs: FeedCare lists active
+products owned by `PETHUB`, while Marketplace lists active products from all
+owners. The module-boundary test keeps database access inside the owning
+modules.
+
+Marketplace endpoints use the signed-in member session cookie. Public catalog
+routes are:
+
+- `GET /marketplace/categories` for active categories and subcategories.
+- `GET /catalog/items/public` for the general product catalog.
+- `GET /catalog/items/marketplace?categoryId=...&subcategoryId=...&q=...`
+  for available products filtered by category or search text.
+- `GET /marketplace/products/:itemId` for product, category, seller, stock,
+  specification, rating, and review details.
+- `GET /marketplace/products/:itemId/reviews` and authenticated
+  `POST /marketplace/products/:itemId/reviews` for product reviews. A review
+  requires a paid order and each member can review a product once.
+
+Checkout and payment routes:
+
+- `GET /marketplace/shipping-options` returns dummy courier options and fees.
+- `POST /marketplace/checkout` accepts a shipping address, `courierCode`, and
+  either selected `cartItemIds` or direct `items: [{ itemId, quantity }]`.
+  The checkout reserves stock atomically, saves product/price snapshots, and
+creates a pending payment. Checked-out cart entries are removed. Unpaid
+orders expire after ten minutes and release their reserved stock.
+- `GET /marketplace/orders/mine` and `POST /marketplace/orders/:orderId/cancel`
+  provide member order history and cancellation before payment verification.
+- `GET /marketplace/payment-options`,
+  `GET /marketplace/orders/:orderId/payment`, and
+  `PATCH /marketplace/orders/:orderId/payment` show and select payment methods.
+  Payment instructions are placeholders until payment-provider details are set.
+- `POST /marketplace/orders/:orderId/payment/proof` accepts a multipart image
+  field named `proof`. Admins can verify or reject proofs through
+  `/marketplace/admin/payments/verification-queue` and
+  `/marketplace/admin/payments/order/:orderId/{verify,reject}`.
+
+Apply the pending schema migration from `apps/api` before running the API:
+
+```bash
+npx prisma db migrate
+```

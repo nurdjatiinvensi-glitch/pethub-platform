@@ -1,14 +1,30 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 
-import { createFeedCareDonor } from "../checkout/lib/feedcare-checkout";
+import {
+  getCurrentFeedCareMember,
+  logoutFeedCareMember,
+  rememberPendingFeedCareItem,
+  type FeedCareMember,
+} from "./feedcare-auth";
 
-export type FeedCareMember = {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
+export type { FeedCareMember } from "./feedcare-auth";
+
+type FeedCareMemberContextValue = {
+  member: FeedCareMember | null;
+  isLoading: boolean;
+  requestAuth: (itemId?: string) => void;
 };
 
 export const MEMBER_STORAGE_KEY = "pethub.feedcare.member";
@@ -16,7 +32,25 @@ export const MEMBER_STORAGE_KEY = "pethub.feedcare.member";
 export function getFeedCareMemberSnapshot() {
   if (typeof window === "undefined") return null;
   try {
-    return localStorage.getItem(MEMBER_STORAGE_KEY);
+    return window.localStorage.getItem(MEMBER_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function parseFeedCareMember(snapshot: string | null): FeedCareMember | null {
+  if (!snapshot) return null;
+  try {
+    const member = JSON.parse(snapshot) as Partial<FeedCareMember>;
+    if (
+      typeof member.id !== "string" ||
+      typeof member.name !== "string" ||
+      typeof member.email !== "string" ||
+      typeof member.phone !== "string"
+    ) {
+      return null;
+    }
+    return member as FeedCareMember;
   } catch {
     return null;
   }
@@ -31,125 +65,190 @@ export function subscribeToFeedCareMember(onChange: () => void) {
   };
 }
 
-export function parseFeedCareMember(snapshot: string | null): FeedCareMember | null {
-  if (!snapshot) return null;
+function syncMemberCache(member: FeedCareMember | null) {
   try {
-    const member = JSON.parse(snapshot) as Partial<FeedCareMember>;
-    if (typeof member.id !== "string" || typeof member.name !== "string" ||
-        typeof member.email !== "string" || typeof member.phone !== "string") return null;
-    return member as FeedCareMember;
+    if (member) {
+      window.localStorage.setItem(MEMBER_STORAGE_KEY, JSON.stringify(member));
+    } else {
+      window.localStorage.removeItem(MEMBER_STORAGE_KEY);
+    }
   } catch {
-    return null;
+    // The HttpOnly session remains authoritative if browser storage is unavailable.
   }
+  window.dispatchEvent(new Event("pethub-feedcare-member-change"));
 }
 
-export default function FeedCareMemberGate({ children }: { children: ReactNode }) {
-  const memberSnapshot = useSyncExternalStore(
-    subscribeToFeedCareMember,
-    getFeedCareMemberSnapshot,
-    () => null,
-  );
-  const member = useMemo(() => parseFeedCareMember(memberSnapshot), [memberSnapshot]);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
+const FeedCareMemberContext = createContext<FeedCareMemberContextValue | null>(
+  null,
+);
 
-  async function register(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (saving) return;
-    setSaving(true);
-    setError("");
+export function useFeedCareMember() {
+  const context = useContext(FeedCareMemberContext);
+  if (!context) {
+    throw new Error("useFeedCareMember must be used within FeedCareMemberGate.");
+  }
+  return context;
+}
 
-    try {
-      const created = await createFeedCareDonor({
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
+export default function FeedCareMemberGate({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const router = useRouter();
+  const [member, setMember] = useState<FeedCareMember | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [authError, setAuthError] = useState("");
+  const [showAuthPrompt, setShowAuthPrompt] = useState(false);
+  const [pendingItemId, setPendingItemId] = useState<string | undefined>();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    getCurrentFeedCareMember()
+      .then((currentMember) => {
+        if (!cancelled) {
+          setMember(currentMember);
+          syncMemberCache(currentMember);
+        }
+      })
+      .catch((cause: unknown) => {
+        if (!cancelled) {
+          setAuthError(
+            cause instanceof Error
+              ? cause.message
+              : "Sesi FeedCare tidak dapat diperiksa.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
       });
-      const nextMember = {
-        id: created.id,
-        name: created.name,
-        email: created.email,
-        phone: created.phone,
-      };
-      localStorage.setItem(MEMBER_STORAGE_KEY, JSON.stringify(nextMember));
-      window.dispatchEvent(new Event("pethub-feedcare-member-change"));
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const requestAuth = useCallback((itemId?: string) => {
+    setPendingItemId(itemId);
+    setShowAuthPrompt(true);
+  }, []);
+
+  const value = useMemo(
+    () => ({ member, isLoading, requestAuth }),
+    [member, isLoading, requestAuth],
+  );
+
+  function continueToAuth(path: "/feedcare/login" | "/feedcare/register") {
+    if (pendingItemId) rememberPendingFeedCareItem(pendingItemId);
+    setShowAuthPrompt(false);
+    router.push(path);
+  }
+
+  async function signOut() {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    setAuthError("");
+    try {
+      await logoutFeedCareMember();
+      setMember(null);
+      syncMemberCache(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Akun FeedCare gagal dibuat.");
+      setAuthError(
+        cause instanceof Error ? cause.message : "Tidak dapat keluar dari akun.",
+      );
     } finally {
-      setSaving(false);
+      setIsLoggingOut(false);
     }
   }
 
-  if (member) {
-    return (
-      <>
+  return (
+    <FeedCareMemberContext.Provider value={value}>
+      {member && (
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-6 pt-5 text-sm text-gray-700">
-          <span>Member: <strong>{member.name}</strong></span>
-          <button
-            type="button"
-            onClick={() => {
-              localStorage.removeItem(MEMBER_STORAGE_KEY);
-              window.dispatchEvent(new Event("pethub-feedcare-member-change"));
-            }}
-            className="font-medium text-[#2F7D4A] underline"
-          >
-            Ganti akun
-          </button>
+          <span>
+            Member: <strong>{member.name}</strong>
+          </span>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/feedcare/dashboard"
+              className="font-medium text-[#2F7D4A] underline"
+            >
+              Dashboard Saya
+            </Link>
+            <button
+              type="button"
+              disabled={isLoggingOut}
+              onClick={signOut}
+              className="font-medium text-[#2F7D4A] underline disabled:opacity-60"
+            >
+              {isLoggingOut ? "Keluar..." : "Keluar"}
+            </button>
+          </div>
         </div>
-        {children}
-      </>
-    );
-  }
-
-  return (
-    <main className="min-h-[70vh] bg-[#F8FAF9] px-5 py-12 sm:px-8">
-      <section className="mx-auto max-w-xl rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-9">
-        <p className="text-sm font-semibold tracking-wide text-[#2F7D4A]">FEEDCARE</p>
-        <h1 className="mt-2 text-2xl font-bold text-gray-900">Buat akun member</h1>
-        <p className="mt-2 text-sm leading-6 text-gray-600">
-          Daftar dengan nama, email, dan nomor telepon untuk melihat katalog dan membuat pesanan FeedCare.
+      )}
+      {authError && (
+        <p
+          role="alert"
+          className="mx-auto mt-3 max-w-7xl px-6 text-sm text-red-700"
+        >
+          {authError}
         </p>
-        <form onSubmit={register} className="mt-6 space-y-4">
-          <MemberField id="member-name" label="Nama" value={name} onChange={setName} type="text" autoComplete="name" placeholder="Nama lengkap" />
-          <MemberField id="member-email" label="Email" value={email} onChange={setEmail} type="email" autoComplete="email" placeholder="nama@email.com" />
-          <MemberField id="member-phone" label="Nomor telepon" value={phone} onChange={setPhone} type="tel" autoComplete="tel" placeholder="081234567890" />
-          {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-          <button disabled={saving} className="min-h-11 w-full rounded-xl bg-[#2F7D4A] px-5 py-3 font-semibold text-white hover:bg-[#276A3F] disabled:opacity-60">
-            {saving ? "Membuat akun..." : "Buat akun dan lanjut"}
-          </button>
-        </form>
-        <p className="mt-4 text-xs leading-5 text-gray-500">
-          Sesi member ini disimpan di browser yang sedang digunakan. Fitur login aman lintas perangkat belum tersedia.
-        </p>
-      </section>
-    </main>
+      )}
+      {children}
+      {showAuthPrompt && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/45 p-5 backdrop-blur-sm"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowAuthPrompt(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="feedcare-auth-title"
+            className="w-full max-w-md rounded-2xl bg-white p-7 shadow-2xl sm:p-8"
+          >
+            <p className="text-sm font-bold tracking-wide text-[#2F7D4A]">
+              FEEDCARE
+            </p>
+            <h2
+              id="feedcare-auth-title"
+              className="mt-2 text-xl font-bold text-gray-900"
+            >
+              Masuk untuk melanjutkan
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-gray-600">
+              Katalog FeedCare bisa dilihat tanpa akun. Untuk memilih item dan
+              membuat pesanan, silakan masuk atau daftar terlebih dahulu.
+            </p>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => continueToAuth("/feedcare/login")}
+                className="min-h-11 rounded-xl border border-[#2F7D4A] px-4 py-3 text-sm font-semibold text-[#2F7D4A] hover:bg-[#EEF7F1]"
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={() => continueToAuth("/feedcare/register")}
+                className="min-h-11 rounded-xl bg-[#2F7D4A] px-4 py-3 text-sm font-semibold text-white hover:bg-[#276A3F]"
+              >
+                Daftar
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAuthPrompt(false)}
+              className="mt-4 min-h-10 w-full rounded-xl px-4 py-2 text-sm font-medium text-gray-500 hover:bg-gray-50"
+            >
+              Nanti saja
+            </button>
+          </section>
+        </div>
+      )}
+    </FeedCareMemberContext.Provider>
   );
 }
-
-function MemberField(props: {
-  id: string; label: string; value: string; onChange: (value: string) => void;
-  type: string; autoComplete: string; placeholder: string;
-}) {
-  return (
-    <div>
-      <label htmlFor={props.id} className="mb-1.5 block text-sm font-medium text-gray-800">{props.label}</label>
-      <input
-        id={props.id}
-        name={props.id}
-        type={props.type}
-        autoComplete={props.autoComplete}
-        required
-        maxLength={props.type === "email" ? 254 : props.type === "tel" ? 20 : 100}
-        minLength={props.type === "tel" ? 8 : undefined}
-        value={props.value}
-        onChange={(event) => props.onChange(event.target.value)}
-        placeholder={props.placeholder}
-        className="min-h-11 w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:border-[#2F7D4A] focus:ring-2 focus:ring-[#2F7D4A]/15"
-      />
-    </div>
-  );
-}
-

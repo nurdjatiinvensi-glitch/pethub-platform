@@ -13,6 +13,7 @@ const SRC = join(process.cwd(), 'src');
 // Pemilik tabel (nama model ORM) untuk tiap modul.
 const OWNER: Record<string, string> = {
   Donor: 'feedcare/donor',
+  DonorSession: 'feedcare/donor',
   FeedCareOrder: 'feedcare/order',
   FeedCareDistribution: 'feedcare/distribution',
   DistributionSubmission: 'feedcare/distribution',
@@ -26,6 +27,10 @@ const OWNER: Record<string, string> = {
   ItemSpecification: 'catalog',
   Cart: 'marketplace/cart',
   CartItem: 'marketplace/cart',
+  MarketplaceOrder: 'marketplace',
+  MarketplaceOrderItem: 'marketplace',
+  MarketplacePayment: 'marketplace',
+  ProductReview: 'marketplace',
   AuditLog: 'common/logging',
 };
 

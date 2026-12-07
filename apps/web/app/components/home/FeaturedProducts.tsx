@@ -5,38 +5,23 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import {
-  getFeedCareMemberSnapshot,
-  parseFeedCareMember,
-  type FeedCareMember,
-} from "../../feedcare/components/FeedCareMemberGate";
-import {
-  addCartItem,
   formatCurrency,
+  getCatalogProducts,
   getItemImageUrl,
-  getMarketplaceProducts,
-  type MarketplaceProduct,
+  type CatalogProduct,
 } from "../../keranjang/lib/cart-client";
 import AppIcon from "../ui/AppIcon";
 
 export default function FeaturedProducts() {
-  const [products, setProducts] = useState<MarketplaceProduct[]>([]);
+  const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [member, setMember] = useState<FeedCareMember | null>(null);
-  const [addingId, setAddingId] = useState("");
-  const [addedIds, setAddedIds] = useState<string[]>([]);
 
   useEffect(() => {
     let cancelled = false;
-    getMarketplaceProducts()
+    getCatalogProducts()
       .then((items) => {
-        if (!cancelled)
-          setProducts(
-            items.filter(
-              (item) => item.isActive && item.itemType === "PRODUCT",
-            ),
-          );
+        if (!cancelled) setProducts(items);
       })
       .catch((cause) => {
         if (!cancelled)
@@ -49,40 +34,10 @@ export default function FeaturedProducts() {
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
-    const syncMember = () =>
-      setMember(parseFeedCareMember(getFeedCareMemberSnapshot()));
-    syncMember();
-    window.addEventListener("storage", syncMember);
-    window.addEventListener("pethub-feedcare-member-change", syncMember);
     return () => {
       cancelled = true;
-      window.removeEventListener("storage", syncMember);
-      window.removeEventListener("pethub-feedcare-member-change", syncMember);
     };
   }, []);
-
-  async function addToCart(product: MarketplaceProduct) {
-    if (!member) {
-      setNotice(
-        "Buat akun Member FeedCare terlebih dahulu untuk menggunakan keranjang.",
-      );
-      return;
-    }
-    setAddingId(product.id);
-    setNotice("");
-    try {
-      await addCartItem(member.id, product.id);
-      setAddedIds((current) => [...new Set([...current, product.id])]);
-      setNotice(`${product.name} berhasil ditambahkan ke keranjang.`);
-      window.dispatchEvent(new Event("pethub-cart-change"));
-    } catch (cause) {
-      setNotice(
-        cause instanceof Error ? cause.message : "Produk gagal ditambahkan.",
-      );
-    } finally {
-      setAddingId("");
-    }
-  }
 
   return (
     <section
@@ -106,26 +61,13 @@ export default function FeaturedProducts() {
           </p>
         </div>
         <Link
-          href="#produk"
+          href="/produk"
           className="hidden shrink-0 items-center gap-1 text-sm font-semibold text-[#2F7D4A] hover:text-[#276A3F] sm:inline-flex"
         >
-          Lihat semua <AppIcon name="arrow-right" size={16} />
+          Semua produk <AppIcon name="arrow-right" size={16} />
         </Link>
       </div>
 
-      {notice && (
-        <p
-          role="status"
-          className="mb-3 rounded-lg bg-[#EEF7F1] px-3 py-2 text-sm text-[#276A3F]"
-        >
-          {notice}{" "}
-          {notice.includes("Buat akun") && (
-            <Link href="/feedcare" className="font-semibold underline">
-              Buat akun
-            </Link>
-          )}
-        </p>
-      )}
       {error && (
         <p
           role="alert"
@@ -143,7 +85,6 @@ export default function FeaturedProducts() {
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
           {products.slice(0, 8).map((product) => {
             const image = getItemImageUrl(product.imageUrl);
-            const isAdded = addedIds.includes(product.id);
             return (
               <article
                 key={product.id}
@@ -182,23 +123,6 @@ export default function FeaturedProducts() {
                   <p className="mt-2 text-sm font-semibold text-[#2F7D4A] sm:text-base">
                     {formatCurrency(product.price)}
                   </p>
-                  <button
-                    type="button"
-                    disabled={product.stock < 1 || Boolean(addingId)}
-                    onClick={() => void addToCart(product)}
-                    className="mt-3 flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#2F7D4A]/20 px-2 py-1.5 text-xs font-semibold text-[#2F7D4A] transition-colors hover:bg-[#2F7D4A] hover:text-white disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-100 disabled:text-gray-400"
-                  >
-                    {addingId === product.id
-                      ? "Menambahkan..."
-                      : product.stock < 1
-                        ? "Stok habis"
-                        : isAdded
-                          ? "Tambah lagi"
-                          : "Tambah ke keranjang"}
-                    {product.stock > 0 && addingId !== product.id && (
-                      <AppIcon name="shopping-cart" size={15} />
-                    )}
-                  </button>
                 </div>
               </article>
             );
@@ -211,7 +135,7 @@ export default function FeaturedProducts() {
       )}
 
       <Link
-        href="#produk"
+        href="/produk"
         className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-600 sm:hidden"
       >
         Lihat semua produk <AppIcon name="arrow-right" size={16} />

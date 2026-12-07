@@ -6,7 +6,8 @@ import AppIcon from "../ui/AppIcon";
 
 const menuItems = [
   { label: "Beranda", icon: "home", href: "/" },
-  { label: "Produk", icon: "shopping-bag", href: "#produk" },
+  { label: "Produk", icon: "shopping-bag", href: "/produk" },
+  { label: "Marketplace", icon: "shopping-cart", href: "/marketplace" },
   { label: "Layanan", icon: "stethoscope", href: "#layanan" },
   { label: "FeedCare", icon: "heart", href: "/feedcare" },
   { label: "Komunitas", icon: "users", href: "#komunitas" },
@@ -30,10 +31,12 @@ export default function AppSidebar() {
             const isActive =
               item.href === "/"
                 ? pathname === "/"
-                : item.href.startsWith("/")
-                  ? pathname === item.href ||
-                    pathname.startsWith(`${item.href}/`)
-                  : false;
+                : item.href === "/produk"
+                  ? pathname === "/produk"
+                  : item.href.startsWith("/")
+                    ? pathname === item.href ||
+                      pathname.startsWith(`${item.href}/`)
+                    : false;
 
             return (
               <Link

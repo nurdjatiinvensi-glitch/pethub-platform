@@ -101,7 +101,6 @@ describe('PaymentService', () => {
 
       const result = await service.submitProof(
         'order-123',
-        50000,
         '  https://example.com/proof.jpg  ',
       );
 
@@ -123,14 +122,18 @@ describe('PaymentService', () => {
       prismaMock.client.orm.public.Payment.first.mockResolvedValue(payment);
 
       await expect(
-        service.submitProof('order-123', 0, 'https://example.com/proof.jpg'),
+        service.submitProof(
+          'order-123',
+          'https://example.com/proof.jpg',
+          0,
+        ),
       ).rejects.toThrow(BadRequestException);
 
       await expect(
         service.submitProof(
           'order-123',
-          -1000,
           'https://example.com/proof.jpg',
+          -1000,
         ),
       ).rejects.toThrow(BadRequestException);
     });
@@ -139,7 +142,7 @@ describe('PaymentService', () => {
       prismaMock.client.orm.public.Payment.first.mockResolvedValue(payment);
 
       await expect(
-        service.submitProof('order-123', 50000, '   '),
+        service.submitProof('order-123', '   '),
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -152,7 +155,6 @@ describe('PaymentService', () => {
       await expect(
         service.submitProof(
           'order-123',
-          50000,
           'https://example.com/proof.jpg',
         ),
       ).rejects.toThrow(BadRequestException);
@@ -167,7 +169,6 @@ describe('PaymentService', () => {
       await expect(
         service.submitProof(
           'order-123',
-          50000,
           'https://example.com/proof.jpg',
         ),
       ).rejects.toThrow('Waktu pembayaran habis');
@@ -188,7 +189,6 @@ describe('PaymentService', () => {
 
       await service.submitProof(
         'order-123',
-        50000,
         'https://example.com/proof.jpg',
       );
 
@@ -196,8 +196,24 @@ describe('PaymentService', () => {
         prismaMock.client,
         'payment-123',
         'REJECTED',
-        expect.objectContaining({ status: 'VERIFYING' }),
+        expect.objectContaining({
+          paidAmount: '50000',
+          status: 'VERIFYING',
+        }),
       );
+    });
+
+    it('rejects a submitted amount that differs from the system amount', async () => {
+      prismaMock.client.orm.public.Payment.first.mockResolvedValue(payment);
+
+      await expect(
+        service.submitProof(
+          'order-123',
+          'https://example.com/proof.jpg',
+          49000,
+        ),
+      ).rejects.toThrow('Nominal pembayaran harus sesuai');
+      expect(transitionPayment).not.toHaveBeenCalled();
     });
   });
 

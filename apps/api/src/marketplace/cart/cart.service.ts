@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 
 import { isUniqueViolation } from '../../prisma/db-errors.js';
+import type { DbContext } from '../../prisma/db-context.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ItemService } from '../../catalog/item/item.service.js';
 import { DonorService } from '../../feedcare/donor/donor.service.js';
@@ -99,6 +100,42 @@ export class CartService {
       ),
       selectedSubtotal: fromMinorUnits(selectedSubtotal),
     };
+  }
+
+  async findSelectedItems(
+    donorId: string,
+    ids: string[],
+    db: DbContext = this.prisma.client,
+  ) {
+    const cart = await db.orm.public.Cart.first({ donorId });
+    if (!cart) throw new NotFoundException('Keranjang tidak ditemukan.');
+    const items = await db.orm.public.CartItem.where({
+      cartId: cart.id,
+    }).all();
+    const selected = ids.map((id) => items.find((item) => item.id === id));
+    if (
+      selected.some((item) => !item || !item.isSelected) ||
+      selected.length !== ids.length
+    ) {
+      throw new BadRequestException(
+        'Pilih item keranjang yang valid sebelum checkout.',
+      );
+    }
+    return selected.filter((item) => item !== undefined);
+  }
+
+  async removeSelectedItems(
+    donorId: string,
+    ids: string[],
+    db: DbContext = this.prisma.client,
+  ) {
+    const items = await this.findSelectedItems(donorId, ids, db);
+    for (const item of items) {
+      await db.orm.public.CartItem.where({
+        id: item.id,
+        cartId: item.cartId,
+      }).delete();
+    }
   }
 
   async addItem(donorId: string, itemId: unknown, quantity: unknown = 1) {
