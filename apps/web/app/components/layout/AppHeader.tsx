@@ -13,11 +13,13 @@ import { getCart } from "../../keranjang/lib/cart-client";
 export default function AppHeader() {
   const [isQrOpen, setIsQrOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
+  const [memberName, setMemberName] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     const syncCartCount = () => {
       const member = parseFeedCareMember(getFeedCareMemberSnapshot());
+      setMemberName(member?.name ?? null);
       if (!member) {
         setCartCount(0);
         return;
@@ -108,12 +110,6 @@ export default function AppHeader() {
             Tentang PetHub
           </Link>
           <Link
-            href="/feedcare"
-            className="transition-colors hover:text-[#2F7D4A]"
-          >
-            FeedCare
-          </Link>
-          <Link
             href="#bantuan"
             className="transition-colors hover:text-[#2F7D4A]"
           >
@@ -183,7 +179,7 @@ export default function AppHeader() {
                 Akun Saya
               </span>
               <span className="mt-0.5 block text-[11px] text-gray-400">
-                Login / Daftar
+                {memberName ?? "Login / Daftar"}
               </span>
             </span>
           </Link>

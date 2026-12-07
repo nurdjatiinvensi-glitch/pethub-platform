@@ -118,6 +118,74 @@ export class DistributionService {
     return entries.filter((entry) => entry !== null);
   }
 
+  async listForDonor(donorId: string) {
+    const orderIds = await this.orderService.findOrderIdsForDonor(donorId);
+
+    return Promise.all(
+      orderIds.map(async (orderId) => {
+        const distribution =
+          await this.prisma.client.orm.public.FeedCareDistribution.first({
+            orderId,
+          });
+        if (!distribution) {
+          return {
+            orderId,
+            status: null,
+            acceptedAt: null,
+            submission: null,
+          };
+        }
+
+        const submissions =
+          await this.prisma.client.orm.public.DistributionSubmission.where({
+            distributionId: distribution.id,
+          }).all();
+        const submission =
+          submissions
+            .slice()
+            .sort((left, right) =>
+              right.submittedAt.localeCompare(left.submittedAt),
+            )[0] ?? null;
+        if (
+          distribution.status !== 'VERIFIED' ||
+          submission?.status !== 'VERIFIED'
+        ) {
+          return {
+            orderId,
+            status: null,
+            acceptedAt: null,
+            submission: null,
+          };
+        }
+
+        const evidence = submission
+          ? await this.prisma.client.orm.public.DistributionEvidence.where({
+              submissionId: submission.id,
+            }).all()
+          : [];
+
+        return {
+          orderId,
+          status: distribution.status,
+          acceptedAt: distribution.acceptedAt,
+          submission: submission
+            ? {
+                status: submission.status,
+                submittedAt: submission.submittedAt,
+                verifiedAt: submission.verifiedAt,
+                rejectionReason: submission.rejectionReason,
+                evidence: evidence.map((photo) => ({
+                  id: photo.id,
+                  imageUrl: photo.imageUrl,
+                  capturedAt: photo.capturedAt,
+                })),
+              }
+            : null,
+        };
+      }),
+    );
+  }
+
   async accept(orderId: string, actor: AdminIdentity) {
     try {
       return await this.prisma.client.transaction(async (tx) => {

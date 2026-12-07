@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
+import { getApiBaseUrl } from "../lib/api-url";
+
 type AdminSession = {
   role: "ADMIN" | "FEEDCARE_DISTRIBUTOR";
 };
@@ -33,12 +35,8 @@ export default function AdminLoginPage() {
     setIsSubmitting(true);
     setError("");
 
-    const apiUrl = (
-      process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-    ).replace(/\/+$/, "");
-
     try {
-      const response = await fetch(`${apiUrl}/admin/auth/login`, {
+      const response = await fetch(`${getApiBaseUrl()}/admin/auth/login`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },

@@ -4,9 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/$/, "");
+import { getApiBaseUrl } from "../../../lib/api-url";
 
 export default function ItemActions({
   itemId,
@@ -34,7 +32,7 @@ export default function ItemActions({
 
     try {
       const response = await fetch(
-        `${API_URL}/catalog/items/${itemId}/status`,
+        `${getApiBaseUrl()}/catalog/items/${itemId}/status`,
         {
           method: "PATCH",
           credentials: "include",

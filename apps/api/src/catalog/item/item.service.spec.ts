@@ -77,6 +77,54 @@ describe('ItemService stock management', () => {
     );
   });
 
+  it('filters marketplace products by category and case-insensitive search', async () => {
+    clientMock.orm.public.Item.all.mockResolvedValue([
+      { ...petHubItem, categoryId: 'category-1', description: 'For cats' },
+      { ...item, categoryId: 'category-2' },
+      {
+        ...petHubItem,
+        id: 'inactive',
+        categoryId: 'category-1',
+        isActive: false,
+      },
+    ]);
+
+    await expect(
+      service.findAvailableProducts({
+        categoryId: 'category-1',
+        search: 'KIBBLE',
+      }),
+    ).resolves.toEqual([
+      { ...petHubItem, categoryId: 'category-1', description: 'For cats' },
+    ]);
+  });
+
+  it('keeps marketplace owner-agnostic while FeedCare filters to PetHub', async () => {
+    const merchantProduct = {
+      ...item,
+      id: 'merchant-product',
+      isActive: true,
+      stock: 3,
+    };
+    const activePetHubProduct = {
+      ...petHubItem,
+      id: 'pethub-product',
+      stock: 3,
+    };
+    clientMock.orm.public.Item.all.mockResolvedValue([
+      merchantProduct,
+      activePetHubProduct,
+    ]);
+
+    await expect(service.findAvailableProducts()).resolves.toEqual([
+      merchantProduct,
+      activePetHubProduct,
+    ]);
+    await expect(service.findFeedCareItems()).resolves.toEqual([
+      activePetHubProduct,
+    ]);
+  });
+
   it('updates stock to zero and records the change', async () => {
     clientMock.orm.public.Item.first.mockResolvedValue(item);
     itemUpdate.mockResolvedValue({ ...item, stock: 0 });

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 type FeedCareContentProps = {
   children: ReactNode;
+  personalActivity?: ReactNode;
 };
 
 const summaryItems = [
@@ -27,7 +28,10 @@ const summaryItems = [
   },
 ];
 
-export default function FeedCareContent({ children }: FeedCareContentProps) {
+export default function FeedCareContent({
+  children,
+  personalActivity,
+}: FeedCareContentProps) {
   return (
     <div className="min-h-full bg-[#F8FAF9] text-gray-900">
       <div className="mx-auto max-w-[1600px] space-y-8 px-5 py-7 sm:px-8 lg:px-10 lg:py-9">
@@ -58,6 +62,8 @@ export default function FeedCareContent({ children }: FeedCareContentProps) {
             <span aria-hidden="true">→</span>
           </a>
         </section>
+
+        {personalActivity}
 
         {/* PROGRAM SUMMARY */}
         <section aria-labelledby="summary-heading">

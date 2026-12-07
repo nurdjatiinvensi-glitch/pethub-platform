@@ -3,15 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { formatRupiah } from "../../../feedcare/checkout/lib/feedcare-checkout";
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/+$/, "");
+import { getApiBaseUrl } from "../../../lib/api-url";
 
 type VerificationRequest = {
   id: string;
   orderId: string;
   orderNumber: string;
+  method: string;
   totalAmount: number | string;
   quantity: number;
   itemId: string | null;
@@ -36,6 +34,13 @@ function getErrorMessage(result: unknown) {
   return typeof message === "string" ? message : undefined;
 }
 
+function getPaymentMethodLabel(method: string) {
+  if (method.startsWith("BANK_TRANSFER:")) {
+    return `Transfer Bank (${method.slice("BANK_TRANSFER:".length)})`;
+  }
+  return method;
+}
+
 function isVerificationRequest(value: unknown): value is VerificationRequest {
   if (!value || typeof value !== "object") return false;
   const request = value as Record<string, unknown>;
@@ -47,6 +52,7 @@ function isVerificationRequest(value: unknown): value is VerificationRequest {
     typeof request.id === "string" &&
     typeof request.orderId === "string" &&
     typeof request.orderNumber === "string" &&
+    typeof request.method === "string" &&
     (typeof request.totalAmount === "string" ||
       typeof request.totalAmount === "number") &&
     typeof request.quantity === "number" &&
@@ -66,7 +72,7 @@ function isVerificationRequest(value: unknown): value is VerificationRequest {
 
 async function fetchVerificationRequests() {
   const response = await fetch(
-    `${API_URL}/feedcare/payments/verification-queue`,
+    `${getApiBaseUrl()}/feedcare/payments/verification-queue`,
     { cache: "no-store", credentials: "include" },
   );
   const result: unknown = await response.json().catch(() => null);
@@ -153,7 +159,7 @@ export default function PaymentVerification() {
 
     try {
       const response = await fetch(
-        `${API_URL}/feedcare/payments/order/${encodeURIComponent(request.orderId)}/${decision}`,
+        `${getApiBaseUrl()}/feedcare/payments/order/${encodeURIComponent(request.orderId)}/${decision}`,
         {
           method: "PATCH",
           credentials: "include",
@@ -264,7 +270,7 @@ export default function PaymentVerification() {
             const proofHref = request.proofUrl
               ? request.proofUrl.startsWith("http")
                 ? request.proofUrl
-                : `${API_URL}${request.proofUrl}`
+                : `${getApiBaseUrl()}${request.proofUrl}`
               : null;
 
             return (
@@ -278,8 +284,18 @@ export default function PaymentVerification() {
                       Menunggu verifikasi
                     </p>
                     <h2 className="mt-1 text-lg font-bold text-gray-900">
-                      {request.orderNumber}
+                      {request.buyer.name} -{" "}
+                      {formatRupiah(
+                        Number(
+                          request.paidAmount ??
+                            request.paymentAmount ??
+                            request.totalAmount,
+                        ),
+                      )}
                     </h2>
+                    <p className="mt-1 text-sm text-gray-500">
+                      Order: {request.orderNumber}
+                    </p>
                     <p className="mt-1 text-sm text-gray-500">
                       Dikirim{" "}
                       {new Date(request.submittedAt).toLocaleString("id-ID")}
@@ -327,7 +343,9 @@ export default function PaymentVerification() {
                     </div>
                     <div className="flex justify-between gap-3">
                       <dt className="text-gray-500">Metode</dt>
-                      <dd className="text-gray-900">QRIS</dd>
+                      <dd className="text-gray-900">
+                        {getPaymentMethodLabel(request.method)}
+                      </dd>
                     </div>
                   </div>
                 </dl>

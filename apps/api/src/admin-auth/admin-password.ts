@@ -1,34 +1,24 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import {
+  getPasswordRequirements,
+  hashPassword,
+  isPasswordValid,
+  verifyPassword,
+} from '../common/auth/password.js';
 
-const PASSWORD_KEY_LENGTH = 64;
 export const ADMIN_PASSWORD_MIN_LENGTH = 8;
 
 export function getAdminPasswordRequirements(password: string) {
-  return {
-    minLength: password.length >= ADMIN_PASSWORD_MIN_LENGTH,
-    hasNumber: /\d/.test(password),
-    hasSpecialCharacter: /[^A-Za-z0-9\s]/.test(password),
-  };
+  return getPasswordRequirements(password);
 }
 
 export function isAdminPasswordValid(password: string) {
-  const requirements = getAdminPasswordRequirements(password);
-  return Object.values(requirements).every(Boolean);
+  return isPasswordValid(password);
 }
 
 export function hashAdminPassword(password: string) {
-  const salt = randomBytes(16).toString('hex');
-  const hash = scryptSync(password, salt, PASSWORD_KEY_LENGTH).toString('hex');
-  return `${salt}:${hash}`;
+  return hashPassword(password);
 }
 
 export function verifyAdminPassword(password: string, storedHash: string) {
-  const [salt, expectedHex] = storedHash.split(':');
-  if (!salt || !expectedHex || !/^[a-f0-9]{128}$/i.test(expectedHex)) {
-    return false;
-  }
-
-  const expected = Buffer.from(expectedHex, 'hex');
-  const actual = scryptSync(password, salt, PASSWORD_KEY_LENGTH);
-  return timingSafeEqual(actual, expected);
+  return verifyPassword(password, storedHash);
 }

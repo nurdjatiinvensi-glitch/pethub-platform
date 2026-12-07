@@ -3,6 +3,7 @@
 import { Fragment, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import ItemActions from "./ItemActions";
+import { getApiBaseUrl } from "../../../lib/api-url";
 
 type Item = {
   id: string;
@@ -16,10 +17,6 @@ type Item = {
   stock: number;
   isActive: boolean;
 };
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/$/, "");
 
 function formatRupiah(price: number) {
   return new Intl.NumberFormat("id-ID", {
@@ -69,7 +66,7 @@ export default function ItemSearch({ items }: { items: Item[] }) {
 
     try {
       const response = await fetch(
-        `${API_URL}/catalog/items/${encodeURIComponent(item.id)}/stock/restock`,
+        `${getApiBaseUrl()}/catalog/items/${encodeURIComponent(item.id)}/stock/restock`,
         {
           method: "POST",
           credentials: "include",

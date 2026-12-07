@@ -1,7 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+
+import { getApiBaseUrl } from "../../lib/api-url";
+import { useFeedCareMember } from "./FeedCareMemberGate";
 
 type FeedCareItem = {
   id: string;
@@ -21,14 +24,15 @@ function formatRupiah(price: number) {
 }
 
 export default function FeedCareCatalog() {
+  const router = useRouter();
+  const { member, isLoading: isAuthLoading, requestAuth } = useFeedCareMember();
   const [items, setItems] = useState<FeedCareItem[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002";
 
-    void fetch(`${apiUrl.replace(/\/$/, "")}/catalog/items/feedcare`, {
+    void fetch(`${getApiBaseUrl()}/catalog/items/feedcare`, {
       cache: "no-store",
     })
       .then(async (response) => response.ok ? await response.json() as FeedCareItem[] : null)
@@ -102,12 +106,22 @@ export default function FeedCareCatalog() {
                 </p>
 
                 {item.stock > 0 ? (
-                  <Link
-                    href={`/feedcare/checkout?itemId=${encodeURIComponent(item.id)}`}
-                    className="mt-5 block w-full rounded-full bg-[#064E36] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#0A6446]"
+                  <button
+                    type="button"
+                    disabled={isAuthLoading}
+                    onClick={() => {
+                      if (member) {
+                        router.push(
+                          `/feedcare/checkout?itemId=${encodeURIComponent(item.id)}`,
+                        );
+                      } else {
+                        requestAuth(item.id);
+                      }
+                    }}
+                    className="mt-5 block min-h-11 w-full rounded-full bg-[#064E36] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#0A6446] disabled:cursor-wait disabled:opacity-70"
                   >
                     Pilih Item →
-                  </Link>
+                  </button>
                 ) : (
                   <span className="mt-5 block w-full cursor-not-allowed rounded-full bg-gray-200 px-5 py-3 text-center text-sm font-bold text-gray-500">
                     Stok habis
