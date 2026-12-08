@@ -2,21 +2,21 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
+import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 
 import CheckoutForm from "./components/CheckoutForm";
 import CheckoutResult from "./components/CheckoutResult";
 import CheckoutSummary from "./components/CheckoutSummary";
 import {
   createFeedCareOrder,
+  type FeedCareBank,
   getFeedCareItems,
+  type FeedCarePaymentMethod,
   type FeedCareOrder,
   type FeedCareItem,
 } from "./lib/feedcare-checkout";
-import {
-  getFeedCareMemberSnapshot,
-  parseFeedCareMember,
-  subscribeToFeedCareMember,
+import FeedCareMemberGate, {
+  useFeedCareMember,
 } from "../components/FeedCareMemberGate";
 
 function CheckoutContent() {
@@ -29,13 +29,12 @@ function CheckoutContent() {
   const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdOrder, setCreatedOrder] = useState<FeedCareOrder | null>(null);
+  const [paymentMethod, setPaymentMethod] =
+    useState<FeedCarePaymentMethod>("QRIS");
+  const [bank, setBank] = useState<FeedCareBank | "">("");
+  const canSubmit = paymentMethod === "QRIS" || bank !== "";
 
-  const memberSnapshot = useSyncExternalStore(
-    subscribeToFeedCareMember,
-    getFeedCareMemberSnapshot,
-    () => null,
-  );
-  const member = useMemo(() => parseFeedCareMember(memberSnapshot), [memberSnapshot]);
+  const { member, isLoading: isAuthLoading, requestAuth } = useFeedCareMember();
 
   useEffect(() => {
     let cancelled = false;
@@ -68,15 +67,16 @@ function CheckoutContent() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!selectedItem || !member || isSubmitting) return;
+    if (!selectedItem || !member || !canSubmit || isSubmitting) return;
 
     setSubmitError("");
     setIsSubmitting(true);
 
     try {
       const order = await createFeedCareOrder({
-        phone: member.phone,
         itemId: selectedItem.id,
+        paymentMethod,
+        ...(paymentMethod === "BANK_TRANSFER" && bank ? { bank } : {}),
       });
 
       setCreatedOrder(order);
@@ -93,6 +93,10 @@ function CheckoutContent() {
 
   if (isLoading) {
     return <PageMessage message="Memuat detail item FeedCare..." />;
+  }
+
+  if (isAuthLoading) {
+    return <PageMessage message="Memeriksa sesi akun FeedCare..." />;
   }
 
   if (loadError || !selectedItem) {
@@ -134,8 +138,17 @@ function CheckoutContent() {
       <div className="min-h-full bg-[#F8FAF9] px-5 py-12">
         <div className="mx-auto max-w-2xl rounded-2xl border border-gray-200 bg-white p-7 sm:p-9">
           <h1 className="text-xl font-bold text-gray-900">Akun member diperlukan</h1>
-          <p className="mt-3 text-sm leading-6 text-gray-600">Buka FeedCare dan buat akun member terlebih dahulu sebelum melakukan pemesanan.</p>
-          <Link href="/feedcare" className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#2F7D4A] px-5 py-3 text-sm font-semibold text-white">Ke FeedCare</Link>
+          <p className="mt-3 text-sm leading-6 text-gray-600">Masuk atau daftar untuk melanjutkan checkout FeedCare.</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => requestAuth(itemId ?? undefined)}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#2F7D4A] px-5 py-3 text-sm font-semibold text-white"
+            >
+              Login / Daftar
+            </button>
+            <Link href="/feedcare" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-gray-300 px-5 py-3 text-sm font-semibold text-gray-700">Ke FeedCare</Link>
+          </div>
         </div>
       </div>
     );
@@ -147,6 +160,8 @@ function CheckoutContent() {
         selectedItem={selectedItem}
         fullName={member.name}
         order={createdOrder}
+        paymentMethod={paymentMethod}
+        bank={bank}
       />
     );
   }
@@ -180,6 +195,13 @@ function CheckoutContent() {
           <div className="min-w-0">
             <CheckoutForm
               member={member}
+              paymentMethod={paymentMethod}
+              bank={bank}
+              onPaymentMethodChange={(method) => {
+                setPaymentMethod(method);
+                if (method === "QRIS") setBank("");
+              }}
+              onBankChange={setBank}
             />
 
             {submitError && (
@@ -193,7 +215,11 @@ function CheckoutContent() {
           </div>
 
           <div className={isSubmitting ? "pointer-events-none opacity-70" : ""}>
-            <CheckoutSummary selectedItem={selectedItem} />
+            <CheckoutSummary
+              selectedItem={selectedItem}
+              canSubmit={canSubmit}
+              isSubmitting={isSubmitting}
+            />
             {isSubmitting && (
               <p className="mt-3 text-center text-sm text-gray-500">
                 Membuat pesanan...
@@ -218,8 +244,10 @@ function PageMessage({ message }: { message: string }) {
 
 export default function FeedCareCheckoutPage() {
   return (
-    <Suspense fallback={<PageMessage message="Memuat halaman checkout..." />}>
-      <CheckoutContent />
-    </Suspense>
+    <FeedCareMemberGate>
+      <Suspense fallback={<PageMessage message="Memuat halaman checkout..." />}>
+        <CheckoutContent />
+      </Suspense>
+    </FeedCareMemberGate>
   );
 }

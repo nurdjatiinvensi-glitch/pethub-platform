@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import AdminPasswordChecklist, {
   isAdminPasswordValid,
 } from "../../components/AdminPasswordChecklist";
+import { getApiBaseUrl } from "../../../lib/api-url";
 
 type AdminUser = {
   id: string;
@@ -37,10 +38,6 @@ function getErrorMessage(value: unknown) {
   return typeof message === "string" ? message : undefined;
 }
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/+$/, "");
-
 export default function AdminUsers() {
   const router = useRouter();
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -58,7 +55,7 @@ export default function AdminUsers() {
     setIsLoading(true);
     setError("");
     try {
-      const response = await fetch(`${API_URL}/admin/users`, {
+      const response = await fetch(`${getApiBaseUrl()}/admin/users`, {
         cache: "no-store",
         credentials: "include",
       });
@@ -83,7 +80,7 @@ export default function AdminUsers() {
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_URL}/admin/users`, {
+    fetch(`${getApiBaseUrl()}/admin/users`, {
       cache: "no-store",
       credentials: "include",
     })
@@ -141,7 +138,7 @@ export default function AdminUsers() {
     setSuccess("");
 
     try {
-      const response = await fetch(`${API_URL}/admin/users`, {
+      const response = await fetch(`${getApiBaseUrl()}/admin/users`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -177,7 +174,7 @@ export default function AdminUsers() {
     setSuccess("");
     try {
       const response = await fetch(
-        `${API_URL}/admin/users/${encodeURIComponent(user.id)}/status`,
+        `${getApiBaseUrl()}/admin/users/${encodeURIComponent(user.id)}/status`,
         {
           method: "PATCH",
           credentials: "include",

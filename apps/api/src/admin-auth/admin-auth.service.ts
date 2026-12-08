@@ -180,7 +180,9 @@ export class AdminAuthService {
       throw new ConflictException('Password gagal diperbarui.');
     }
 
-    await this.prisma.client.orm.public.AdminSession.where({userId}).deleteAll();
+    await this.prisma.client.orm.public.AdminSession.where({
+      userId,
+    }).deleteAll();
     return { ok: true };
   }
 

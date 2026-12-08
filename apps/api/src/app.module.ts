@@ -11,6 +11,7 @@ import { PaymentModule } from './feedcare/payment/payment.module.js';
 import { DistributionModule } from './feedcare/distribution/distribution.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { CartModule } from './marketplace/cart/cart.module.js';
+import { MarketplaceModule } from './marketplace/marketplace.module.js';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { CartModule } from './marketplace/cart/cart.module.js';
     PaymentModule,
     DistributionModule,
     CartModule,
+    MarketplaceModule,
   ],
   controllers: [AppController],
   providers: [AppService],

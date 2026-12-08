@@ -57,16 +57,9 @@ export class PaymentController {
   )
   uploadProof(
     @Param('orderId') orderId: string,
-    @Body('paidAmount') paidAmount: unknown,
     @UploadedFile() file?: UploadedImage,
   ) {
-    const amount =
-      typeof paidAmount === 'string' ? Number(paidAmount) : paidAmount;
-    if (typeof amount !== 'number' || !Number.isFinite(amount)) {
-      throw new BadRequestException('Nominal pembayaran harus berupa angka.');
-    }
-
-    return this.paymentProofService.submitProof(orderId, amount, file);
+    return this.paymentProofService.submitProof(orderId, file);
   }
 
   @Patch('order/:orderId/proof')
@@ -74,14 +67,14 @@ export class PaymentController {
     @Param('orderId') orderId: string,
     @Body()
     data: {
-      paidAmount: number;
+      paidAmount?: number;
       proofUrl: string;
     },
   ) {
     return this.paymentService.submitProof(
       orderId,
-      data.paidAmount,
       data.proofUrl,
+      data.paidAmount,
     );
   }
 

@@ -21,4 +21,9 @@ npm test                         # unit test apps/api
 
 ## Endpoint yang dibuka gateway
 
-`catalog/items|categories|subcategories`, `admin/auth`, `admin/users`, `session-cart`, `health`, `status`. FeedCare dan upload gambar belum dibuka di deploy Vercel.
+`catalog/items|categories|subcategories`, `admin/auth`, `admin/users`, `feedcare/auth|orders|payments`, `cart`, `marketplace`, `health`, `status`.
+
+- Akun member (`feedcare/auth`) dipakai untuk donasi FeedCare dan checkout marketplace. Keranjang tamu disimpan di `localStorage` lalu dipindah ke keranjang akun saat masuk.
+- Bukti bayar dikirim sebagai data URL gambar terkompresi lewat `PATCH feedcare/payments/order/:id/proof` dan `PATCH marketplace/orders/:id/payment/proof` (filesystem Vercel tidak permanen). Upload multipart (`POST .../proof`, `catalog/items/upload-image`) diblokir di gateway.
+- Frontend Vercel hanya menawarkan QRIS PetHub.id; transfer bank dan tarif kurir dari backend masih simulasi.
+- Sebelum deploy, jalankan migrasi terbaru ke database (`20261203T0646_feedcare_member_auth`, `20261207T0405_marketplace_commerce`).

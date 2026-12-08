@@ -98,7 +98,7 @@ export default function CartPage() {
           <h1 className="mt-1 text-2xl font-bold text-gray-900">Keranjang</h1>
         </div>
         <Link
-          href="/"
+          href="/marketplace"
           className="text-sm font-semibold text-[#2F7D4A] hover:underline"
         >
           Lanjut belanja
@@ -151,7 +151,7 @@ export default function CartPage() {
             Tambahkan produk dari katalog untuk mulai berbelanja.
           </p>
           <Link
-            href="/#produk"
+            href="/marketplace"
             className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[#2F7D4A] px-5 font-semibold text-white"
           >
             Cari produk

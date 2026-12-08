@@ -1,17 +1,32 @@
 // use prisma-8
 
 model Donor {
-  id        String   @id @default(uuid())
-  phone     String   @unique
-  name      String
-  email     String?
-  accountId String?
+  id           String   @id @default(uuid())
+  phone        String   @unique
+  name         String
+  email        String?
+  passwordHash String?
+  accountId    String?
 
-  orders    FeedCareOrder[]
-  cart      Cart?
+  orders              FeedCareOrder[]
+  cart                Cart?
+  sessions            DonorSession[]
+  marketplaceOrders   MarketplaceOrder[]
+  productReviews      ProductReview[]
 
   createdAt TimestamptzString @default(now())
   updatedAt temporal.updatedAtString()
+}
+
+model DonorSession {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  donorId   String
+  donor     Donor    @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  expiresAt TimestamptzString
+  createdAt TimestamptzString @default(now())
+
+  @@index([donorId])
 }
 
 model FeedCarePackage {
@@ -193,6 +208,8 @@ model Item {
   specifications ItemSpecification[]
   feedCareOrders FeedCareOrder[]
   cartItems      CartItem[]
+  marketplaceOrderItems MarketplaceOrderItem[]
+  reviews        ProductReview[]
 
   createdAt      TimestamptzString @default(now())
   updatedAt      temporal.updatedAtString()
@@ -231,6 +248,78 @@ model ItemSpecification {
 
   item     Item   @relation(fields: [itemId], references: [id])
   itemId   String
+}
+
+model MarketplaceOrder {
+  id            String   @id @default(uuid())
+  orderNumber   String   @unique
+  donor         Donor    @relation(fields: [donorId], references: [id])
+  donorId       String
+  recipientName String
+  phone         String
+  address       String
+  city          String
+  province      String
+  postalCode    String
+  courierCode   String
+  courierName   String
+  shippingFee   Decimal
+  subtotal      Decimal
+  totalAmount   Decimal
+  status        String   @default("PENDING_PAYMENT")
+  items         MarketplaceOrderItem[]
+  payment       MarketplacePayment?
+  createdAt     TimestamptzString @default(now())
+  updatedAt     temporal.updatedAtString()
+
+  @@index([donorId])
+}
+
+model MarketplaceOrderItem {
+  id             String   @id @default(uuid())
+  order          MarketplaceOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId        String
+  item           Item?    @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  itemId         String?
+  itemName       String
+  itemCode       String
+  unitPrice      Decimal
+  quantity       Int
+  ownerType      String
+  ownerId        String?
+
+  @@index([orderId])
+  @@index([itemId])
+}
+
+model MarketplacePayment {
+  id              String   @id @default(uuid())
+  order           MarketplaceOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId         String   @unique
+  amount          Decimal
+  method          String   @default("UNSELECTED")
+  status          String   @default("PENDING")
+  proofUrl        String?
+  rejectionReason String?
+  paidAt          TimestamptzString?
+  verifiedAt      TimestamptzString?
+  createdAt       TimestamptzString @default(now())
+  updatedAt       temporal.updatedAtString()
+}
+
+model ProductReview {
+  id        String   @id @default(uuid())
+  donor     Donor    @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  donorId   String
+  item      Item     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  itemId    String
+  rating    Int
+  comment   String?
+  createdAt TimestamptzString @default(now())
+  updatedAt temporal.updatedAtString()
+
+  @@unique([donorId, itemId])
+  @@index([itemId])
 }
 
 model AuditLog {

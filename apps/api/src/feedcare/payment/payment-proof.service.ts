@@ -15,7 +15,7 @@ export class PaymentProofService {
     private readonly appLogger: AppLoggerService,
   ) {}
 
-  async submitProof(orderId: string, paidAmount: number, file?: UploadedImage) {
+  async submitProof(orderId: string, file?: UploadedImage) {
     if (!file) {
       throw new BadRequestException(
         'Pilih bukti pembayaran JPG, PNG, atau WebP dengan ukuran maksimal 2 MB.',
@@ -27,7 +27,6 @@ export class PaymentProofService {
     try {
       return await this.paymentService.submitProof(
         orderId,
-        paidAmount,
         stored.url,
       );
     } catch (error) {

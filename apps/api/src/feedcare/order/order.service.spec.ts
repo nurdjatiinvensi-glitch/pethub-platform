@@ -15,6 +15,7 @@ describe('OrderService', () => {
   // Donor dan Payment diakses lewat service masing-masing; Item divalidasi
   // melalui ItemService dari Catalog.
   const orderUpdate = vi.fn();
+  const orderWhereAll = vi.fn();
   const prismaMock = {
     client: {
       // transaction(fn) menjalankan fn dengan konteks yang sama (tanpa DB asli).
@@ -26,8 +27,9 @@ describe('OrderService', () => {
           FeedCareOrder: {
             first: vi.fn(),
             create: vi.fn(),
-            where: vi.fn(() => ({ update: orderUpdate })),
+            where: vi.fn(() => ({ update: orderUpdate, all: orderWhereAll })),
           },
+          FeedCarePackage: { first: vi.fn() },
         },
       },
     },
@@ -39,11 +41,13 @@ describe('OrderService', () => {
   const paymentMock = {
     createForOrder: vi.fn(),
     findVerificationQueue: vi.fn(),
+    findForOrder: vi.fn(),
     findExpiredBefore: vi.fn(),
     expireIfDue: vi.fn(),
     verify: vi.fn(),
   };
   const itemMock = {
+    findOne: vi.fn(),
     reserveFeedCareStock: vi.fn(),
     releaseFeedCareStock: vi.fn(),
   };
@@ -75,6 +79,7 @@ describe('OrderService', () => {
       id: 'payment-1',
       orderId: 'order-1',
       amount: '25000',
+      method: 'BANK_TRANSFER:BRI',
       paidAmount: '25000',
       proofUrl: '/uploads/payment-proofs/proof.png',
       updatedAt: '2026-11-27T00:00:00.000Z',
@@ -108,12 +113,54 @@ describe('OrderService', () => {
           email: 'buyer@example.com',
           phone: '081234567890',
         },
+        method: 'BANK_TRANSFER:BRI',
         paymentAmount: '25000',
         paidAmount: '25000',
         proofUrl: '/uploads/payment-proofs/proof.png',
         submittedAt: '2026-11-27T00:00:00.000Z',
       },
     ]);
+  });
+
+  it('returns a member order history with payment and item details', async () => {
+    const order = {
+      id: 'order-1',
+      orderNumber: 'FC-20261203-ABC123',
+      donorId: 'donor-1',
+      packageId: null,
+      itemId: 'item-1',
+      quantity: 2,
+      totalAmount: '25000',
+      status: 'PAID',
+      createdAt: '2026-12-03T08:00:00.000Z',
+    };
+    orderWhereAll.mockResolvedValue([order]);
+    paymentMock.findForOrder.mockResolvedValue({
+      status: 'PAID',
+      verifiedAt: '2026-12-03T09:00:00.000Z',
+      rejectionReason: null,
+    });
+    itemMock.findOne.mockResolvedValue({ name: 'Pakan Kucing' });
+
+    await expect(service.findForDonor('donor-1')).resolves.toEqual([
+      {
+        id: 'order-1',
+        orderNumber: 'FC-20261203-ABC123',
+        itemName: 'Pakan Kucing',
+        quantity: 2,
+        totalAmount: '25000',
+        status: 'PAID',
+        createdAt: '2026-12-03T08:00:00.000Z',
+        paymentStatus: 'PAID',
+        paymentVerifiedAt: '2026-12-03T09:00:00.000Z',
+        paymentRejectionReason: null,
+        distribution: null,
+      },
+    ]);
+    expect(
+      prismaMock.client.orm.public.FeedCareOrder.where,
+    ).toHaveBeenCalledWith({ donorId: 'donor-1' });
+    expect(paymentMock.findForOrder).toHaveBeenCalledWith('order-1');
   });
 
   describe('create', () => {
@@ -172,6 +219,7 @@ describe('OrderService', () => {
         'order-1',
         '250000',
         prismaMock.client,
+        'QRIS',
       );
       expect(prismaMock.client.transaction).toHaveBeenCalledTimes(1);
       expect(result).toEqual(createdOrder);
@@ -211,7 +259,41 @@ describe('OrderService', () => {
         'order-item-1',
         '12500.50',
         prismaMock.client,
+        'QRIS',
       );
+    });
+
+    it('creates a bank transfer payment with the selected bank', async () => {
+      donorMock.findByPhone.mockResolvedValue({ id: 'donor-1' });
+      itemMock.reserveFeedCareStock.mockResolvedValue(itemData);
+      prismaMock.client.orm.public.FeedCareOrder.create.mockResolvedValue(
+        createdOrder,
+      );
+
+      await service.create({
+        phone: '628123456789',
+        itemId: 'item-1',
+        paymentMethod: 'BANK_TRANSFER',
+        bank: 'bca',
+      });
+
+      expect(paymentMock.createForOrder).toHaveBeenCalledWith(
+        'order-1',
+        '250000',
+        prismaMock.client,
+        'BANK_TRANSFER:BCA',
+      );
+    });
+
+    it('rejects bank transfers without a supported bank', async () => {
+      await expect(
+        service.create({
+          phone: '628123456789',
+          itemId: 'item-1',
+          paymentMethod: 'BANK_TRANSFER',
+        }),
+      ).rejects.toThrow('Pilih bank yang tersedia');
+      expect(donorMock.findByPhone).not.toHaveBeenCalled();
     });
 
     it('should retry with a new order number when the number collides', async () => {

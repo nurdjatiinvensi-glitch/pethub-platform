@@ -8,18 +8,21 @@ import { PrismaService } from './prisma/prisma.service.js';
 import { LoggingModule } from './common/logging/logging.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { AdminAuthModule } from './admin-auth/admin-auth.module.js';
-import { CartService } from './marketplace/cart/cart.service.js';
+import { CartModule } from './marketplace/cart/cart.module.js';
+import { MarketplaceModule } from './marketplace/marketplace.module.js';
 import { DonorModule } from './feedcare/donor/donor.module.js';
 import { PaymentModule } from './feedcare/payment/payment.module.js';
 import { OrderModule } from './feedcare/order/order.module.js';
 import { OrderService } from './feedcare/order/order.service.js';
-import { GuestCartController } from './guest-cart.controller.js';
 
 // Bukti pembayaran di Vercel dikirim sebagai data URL gambar (dikompres di
 // browser), karena filesystem Vercel tidak permanen untuk unggahan file.
 const MAX_PROOF_DATA_URL_LENGTH = 1_500_000;
 const PROOF_DATA_URL = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
-const PROOF_ROUTE = /^\/feedcare\/payments\/order\/[^/]+\/proof\/?(\?.*)?$/;
+// FeedCare: PATCH /feedcare/payments/order/:id/proof
+// Marketplace: PATCH /marketplace/orders/:id/payment/proof
+const PROOF_ROUTE =
+  /^\/(feedcare\/payments\/order\/[^/]+\/proof|marketplace\/orders\/[^/]+\/payment\/proof)\/?(\?.*)?$/;
 
 export function isAcceptedProofUrl(value: unknown) {
   if (typeof value !== 'string') return false;
@@ -55,9 +58,9 @@ function validateProof(req: Request, res: Response, next: NextFunction) {
     DonorModule,
     PaymentModule,
     OrderModule,
+    CartModule,
+    MarketplaceModule,
   ],
-  controllers: [GuestCartController],
-  providers: [CartService],
 })
 export class WebIntegrationModule {}
 

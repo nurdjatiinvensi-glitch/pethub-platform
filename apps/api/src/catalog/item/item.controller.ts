@@ -7,6 +7,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Put,
   UploadedFile,
   UseGuards,
@@ -41,6 +42,11 @@ export class ItemController {
     return this.itemService.findFeedCareItems();
   }
 
+  @Get('public')
+  findPublicProducts() {
+    return this.itemService.findAvailableProducts();
+  }
+
   @Get('stock')
   @UseGuards(AdminSessionGuard)
   @RequireAdminRoles('ADMIN')
@@ -49,8 +55,16 @@ export class ItemController {
   }
 
   @Get('marketplace')
-  findMarketplaceItems() {
-    return this.itemService.findMarketplaceItems();
+  findMarketplaceItems(
+    @Query('categoryId') categoryId?: string,
+    @Query('subcategoryId') subcategoryId?: string,
+    @Query('q') search?: string,
+  ) {
+    return this.itemService.findAvailableProducts({
+      categoryId,
+      subcategoryId,
+      search,
+    });
   }
 
   @Get('merchant-owners')

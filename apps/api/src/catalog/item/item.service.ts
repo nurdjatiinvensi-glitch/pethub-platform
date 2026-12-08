@@ -50,25 +50,41 @@ export class ItemService {
     return items.filter((item) => item.itemType === 'PRODUCT');
   }
 
-  async findMarketplaceItems() {
+  async findAvailableProducts(
+    filters: {
+      categoryId?: string;
+      subcategoryId?: string;
+      search?: string;
+    } = {},
+  ) {
     const items = await this.prisma.client.orm.public.Item.all();
-    const categories = await this.prisma.client.orm.public.Category.all();
-    return items
-      .filter((item) => item.isActive && item.itemType === 'PRODUCT')
-      .map((item) => ({
-        id: item.id,
-        name: item.name,
-        description: item.description,
-        price: String(item.price),
-        stock: item.stock,
-        imageUrl: item.imageUrl,
-        itemType: item.itemType,
-        isActive: item.isActive,
-        ownerType: item.ownerType,
-        ownerId: item.ownerId,
-        categoryId: item.categoryId,
-        categoryName:
-          categories.find((c) => c.id === item.categoryId)?.name ?? 'Lainnya',
+    const search = filters.search?.trim().toLocaleLowerCase();
+    return items.filter(
+      (item) =>
+        item.isActive &&
+        item.itemType === 'PRODUCT' &&
+        (!filters.categoryId || item.categoryId === filters.categoryId) &&
+        (!filters.subcategoryId ||
+          item.subcategoryId === filters.subcategoryId) &&
+        (!search ||
+          item.name.toLocaleLowerCase().includes(search) ||
+          item.description?.toLocaleLowerCase().includes(search)),
+    );
+  }
+
+  async findMarketplaceCategories() {
+    const [categories, subcategories] = await Promise.all([
+      this.prisma.client.orm.public.Category.all(),
+      this.prisma.client.orm.public.Subcategory.all(),
+    ]);
+    return categories
+      .filter((category) => category.isActive)
+      .map((category) => ({
+        ...category,
+        subcategories: subcategories.filter(
+          (subcategory) =>
+            subcategory.categoryId === category.id && subcategory.isActive,
+        ),
       }));
   }
 
@@ -267,6 +283,17 @@ export class ItemService {
         (specification) => specification.itemId === item.id,
       ),
     };
+  }
+
+  async findMarketplaceProduct(id: string) {
+    const item = await this.findOne(id);
+    const [category, subcategory] = await Promise.all([
+      this.prisma.client.orm.public.Category.first({ id: item.categoryId }),
+      this.prisma.client.orm.public.Subcategory.first({
+        id: item.subcategoryId,
+      }),
+    ]);
+    return { ...item, category, subcategory };
   }
 
   // POST: Create Item

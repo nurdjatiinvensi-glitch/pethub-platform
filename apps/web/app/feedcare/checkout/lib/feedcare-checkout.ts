@@ -1,3 +1,9 @@
+import { getApiBaseUrl } from "../../../lib/api-url";
+
+export const FEEDCARE_BANKS = ["BCA", "BRI", "BNI", "MANDIRI"] as const;
+export type FeedCareBank = (typeof FEEDCARE_BANKS)[number];
+export type FeedCarePaymentMethod = "QRIS" | "BANK_TRANSFER";
+
 export type FeedCareItem = {
   id: string;
   name: string;
@@ -7,12 +13,6 @@ export type FeedCareItem = {
   ownerType: string;
   ownerId: string | null;
   stock: number;
-};
-
-export type CreateDonorInput = {
-  name: string;
-  email: string;
-  phone: string;
 };
 
 export type FeedCareOrder = {
@@ -38,12 +38,8 @@ export type FeedCarePayment = {
   rejectionReason?: string | null;
 };
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/$/, "");
-
 async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -80,23 +76,15 @@ export async function getFeedCareItems(): Promise<FeedCareItem[]> {
   return data.filter((item) => item.isActive);
 }
 
-export async function createFeedCareDonor(input: CreateDonorInput) {
-  return apiRequest<{ id: string; name: string; email: string; phone: string }>(
-    "/feedcare/donors",
-    {
-      method: "POST",
-      body: JSON.stringify(input),
-    },
-  );
-}
-
 export async function createFeedCareOrder(input: {
-  phone: string;
   itemId: string;
+  paymentMethod: FeedCarePaymentMethod;
+  bank?: FeedCareBank;
 }) {
   return apiRequest<FeedCareOrder>("/feedcare/orders", {
     method: "POST",
     body: JSON.stringify(input),
+    credentials: "include",
   });
 }
 
