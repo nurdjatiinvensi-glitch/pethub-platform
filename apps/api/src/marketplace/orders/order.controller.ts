@@ -115,6 +115,23 @@ export class MarketplaceOrderController {
     );
   }
 
+  // Kirim bukti berupa URL (mis. data URL gambar dari browser) tanpa unggah
+  // file. Dipakai deploy serverless (Vercel) yang filesystem-nya tidak permanen;
+  // padanan PATCH /feedcare/payments/order/:orderId/proof.
+  @UseGuards(DonorSessionGuard)
+  @Patch('orders/:orderId/payment/proof')
+  submitPaymentProofUrl(
+    @Param('orderId') orderId: string,
+    @Body('proofUrl') proofUrl: unknown,
+    @Req() request: Pick<FeedCareRequest, 'feedCareMember'>,
+  ) {
+    return this.orderService.submitPaymentProof(
+      this.requireMember(request).id,
+      orderId,
+      proofUrl,
+    );
+  }
+
   @UseGuards(DonorSessionGuard)
   @Post('orders/:orderId/cancel')
   cancel(

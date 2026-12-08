@@ -63,30 +63,6 @@ function toIdentity(user: {
 export class AdminAuthService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async ensureDefaultAdmin() {
-    const existing = await this.prisma.client.orm.public.AdminUser.first({
-      email: 'pethub@gmail.com',
-    });
-    if (existing) return existing;
-
-    try {
-      return await this.prisma.client.orm.public.AdminUser.create({
-        name: 'PetHub Admin',
-        email: 'pethub@gmail.com',
-        passwordHash: hashAdminPassword('pethub123'),
-        role: 'ADMIN',
-        isActive: true,
-      });
-    } catch (error) {
-      if (isUniqueViolation(error, 'email')) {
-        return (await this.prisma.client.orm.public.AdminUser.first({
-          email: 'pethub@gmail.com',
-        }))!;
-      }
-      throw error;
-    }
-  }
-
   async login(emailInput: unknown, passwordInput: unknown) {
     if (
       typeof emailInput !== 'string' ||
@@ -204,6 +180,9 @@ export class AdminAuthService {
       throw new ConflictException('Password gagal diperbarui.');
     }
 
+    await this.prisma.client.orm.public.AdminSession.where({
+      userId,
+    }).deleteAll();
     return { ok: true };
   }
 

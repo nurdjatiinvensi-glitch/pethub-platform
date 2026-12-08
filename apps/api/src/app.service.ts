@@ -1,15 +1,9 @@
-import { Injectable, type OnModuleInit } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
-import { AdminAuthService } from './admin-auth/admin-auth.service.js';
-
+// Akun admin TIDAK lagi dibuat otomatis (dulu pethub@gmail.com / pethub123).
+// Buat admin pertama dengan: npm run admin:create-first
 @Injectable()
-export class AppService implements OnModuleInit {
-  constructor(private readonly adminAuthService: AdminAuthService) {}
-
-  async onModuleInit() {
-    await this.adminAuthService.ensureDefaultAdmin();
-  }
-
+export class AppService {
   getHello(): string {
     return 'Hello World!';
   }

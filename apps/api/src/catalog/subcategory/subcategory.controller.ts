@@ -1,3 +1,5 @@
+import { AdminSessionGuard } from '../../admin-auth/admin-session.guard.js';
+import { RequireAdminRoles } from '../../admin-auth/require-admin-roles.decorator.js';
 import {
   Body,
   Controller,
@@ -7,6 +9,7 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 
 import { SubcategoryService } from './subcategory.service.js';
@@ -16,6 +19,8 @@ import type { UpdateSubcategoryStatusDto } from './dto/update-subcategory-status
 import type { UpdateSubcategoryDto } from './dto/update-subcategory.dto.js';
 
 @Controller('catalog/subcategories')
+@UseGuards(AdminSessionGuard)
+@RequireAdminRoles('ADMIN')
 export class SubcategoryController {
   constructor(
     private readonly subcategoryService: SubcategoryService,
