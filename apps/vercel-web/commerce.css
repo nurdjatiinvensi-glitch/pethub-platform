@@ -29,7 +29,7 @@
 .checkout-total strong{font-size:18px;color:var(--deep)}
 .checkout-note{display:block;color:var(--muted);font-size:12px;margin:4px 0 10px}
 
-.orders-page{--fc-ink:#17472c;--fc-cream:#fffdf8;--fc-orange:#f58212;display:grid;gap:16px}
+.orders-page{--fc-ink:#064e4b;--fc-cream:#f8f5ec;--fc-orange:#f4b66d;display:grid;gap:16px}
 .order-card{padding:18px;border:1px solid var(--line);border-radius:16px;background:#fff;display:grid;gap:12px;min-width:0}
 .order-card header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .order-card header small{display:block;color:var(--muted)}
@@ -56,8 +56,8 @@
 .order-pay .fc-qris figcaption{font-size:12px;margin-top:8px}
 .order-pay .fc-proof-form{display:grid;gap:6px}
 .order-pay .fc-proof-form input{width:100%;min-width:0}
-.order-pay .fc-primary{min-height:42px;border:2px solid var(--fc-ink);border-radius:25px;background:var(--fc-orange);color:#173d29;font-weight:900}
-.order-pay .fc-save-result{background:#fffdf8;border-radius:12px;padding:10px;font-size:12px}
+.order-pay .fc-primary{min-height:42px;border:2px solid var(--fc-ink);border-radius:25px;background:var(--fc-orange);color:#064e4b;font-weight:900}
+.order-pay .fc-save-result{background:#f8f5ec;border-radius:12px;padding:10px;font-size:12px}
 .order-pay .fc-preview-note{font-size:12px;color:var(--muted)}
 .order-pay .text-button{justify-self:start}
 .order-reviews{display:grid;gap:8px}

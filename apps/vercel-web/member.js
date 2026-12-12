@@ -1,6 +1,6 @@
 (() => {
 'use strict';
-// Akun member PetHub (dipakai FeedCare & marketplace) + keranjang.
+// Akun member Petaviyo (dipakai FeedCare & marketplace) + keranjang.
 // Backend: feedcare/auth/{register,login,me,logout}, cart/:donorId (butuh sesi member).
 // Tamu boleh mengisi keranjang di perangkat; isinya dipindah ke keranjang akun saat masuk.
 const api = (path, options) => window.PetHubAPI.request(path, options);
@@ -83,7 +83,7 @@ function ensureDialog() {
   d = document.createElement('dialog');
   d.id = 'member-dialog'; d.setAttribute('aria-labelledby', 'member-title');
   d.innerHTML = `<button class="dialog-close" data-member-close aria-label="Tutup">×</button>
-<h2 id="member-title">Akun PetHub</h2><p data-member-reason>Masuk untuk checkout, berdonasi FeedCare, dan melihat pesananmu.</p>
+<h2 id="member-title">Akun Petaviyo</h2><p data-member-reason>Masuk untuk checkout, berdonasi FeedCare, dan melihat pesananmu.</p>
 <div class="member-tabs" role="tablist"><button type="button" role="tab" data-member-tab="login" aria-selected="true">Masuk</button><button type="button" role="tab" data-member-tab="register" aria-selected="false">Daftar</button></div>
 <form data-member-form="login" novalidate><label class="form-label" for="m-email">Email</label><input class="text-field" id="m-email" name="email" type="email" required autocomplete="username"><label class="form-label" for="m-pass">Kata sandi</label><input class="text-field" id="m-pass" name="password" type="password" required autocomplete="current-password"><button class="primary" type="submit">Masuk</button></form>
 <form data-member-form="register" hidden novalidate><label class="form-label" for="r-name">Nama</label><input class="text-field" id="r-name" name="name" required maxlength="100" autocomplete="name"><label class="form-label" for="r-email">Email</label><input class="text-field" id="r-email" name="email" type="email" required maxlength="254" autocomplete="email"><label class="form-label" for="r-phone">Nomor WhatsApp</label><input class="text-field" id="r-phone" name="phone" type="tel" required minlength="8" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="08xxxxxxxxxx"><label class="form-label" for="r-pass">Kata sandi</label><input class="text-field" id="r-pass" name="password" type="password" required minlength="8" autocomplete="new-password"><small>Minimal 8 karakter, dengan angka dan simbol.</small><button class="primary" type="submit">Buat akun</button></form>

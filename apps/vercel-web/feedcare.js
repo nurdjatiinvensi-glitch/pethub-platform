@@ -5,7 +5,7 @@
 const PAYMENT_WINDOW_MS = 10 * 60 * 1000;
 const STATUS = {
   PENDING: ['Menunggu pembayaran', 'Bayar lewat QRIS lalu kirim bukti sebelum waktu habis.'],
-  VERIFYING: ['Menunggu verifikasi', 'Bukti sudah diterima. Tim PetHub sedang memeriksanya.'],
+  VERIFYING: ['Menunggu verifikasi', 'Bukti sudah diterima. Tim Petaviyo sedang memeriksanya.'],
   PAID: ['Pembayaran terverifikasi', 'Terima kasih! Makananmu masuk antrean penyaluran.'],
   REJECTED: ['Bukti ditolak', 'Periksa alasannya lalu kirim ulang bukti sebelum waktu habis.'],
   FAILED: ['Waktu pembayaran habis', 'Pesanan dibatalkan dan stok dikembalikan. Buat pesanan baru bila ingin melanjutkan.'],
@@ -19,54 +19,80 @@ const parseTime = v => Date.parse(String(v ?? '').replace(' ', 'T').replace(/([+
 const deadlineOf = p => parseTime(p.status === 'REJECTED' ? p.updatedAt : p.createdAt) + PAYMENT_WINDOW_MS;
 const clock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-const bowl = n => `<svg viewBox="0 0 260 165" role="img" aria-label="Ilustrasi mangkuk makanan"><ellipse cx="130" cy="151" rx="104" ry="9" fill="#17472c" opacity=".12"/><g stroke="#17472c" stroke-width="4" stroke-linejoin="round"><path d="M28 71h204l-21 68H49z" fill="#f58212"/><ellipse cx="130" cy="71" rx="102" ry="23" fill="#fff1d5"/>${Array.from({ length: Math.min(32, Math.round(n / 2) + 5) }, (_, i) => `<circle cx="${54 + (i * 29) % 154}" cy="${65 - Math.floor(i / 8) * 8 + (i % 3) * 4}" r="8" fill="${i % 2 ? '#b9783e' : '#d99a5b'}"/>`).join('')}<path d="M28 71q102 50 204 0l-21 68H49z" fill="#f58212"/><path d="M130 124s-28-16-28-32a14 14 0 0 1 28-2 14 14 0 0 1 28 2c0 16-28 32-28 32z" fill="#fffdf8"/></g></svg>`;
+const bowl = n => `<svg viewBox="0 0 260 165" role="img" aria-label="Ilustrasi mangkuk makanan"><ellipse cx="130" cy="151" rx="104" ry="9" fill="#064e4b" opacity=".12"/><g stroke="#064e4b" stroke-width="4" stroke-linejoin="round"><path d="M28 71h204l-21 68H49z" fill="#f4b66d"/><ellipse cx="130" cy="71" rx="102" ry="23" fill="#fff1d5"/>${Array.from({ length: Math.min(32, Math.round(n / 2) + 5) }, (_, i) => `<circle cx="${54 + (i * 29) % 154}" cy="${65 - Math.floor(i / 8) * 8 + (i % 3) * 4}" r="8" fill="${i % 2 ? '#b9783e' : '#d99a5b'}"/>`).join('')}<path d="M28 71q102 50 204 0l-21 68H49z" fill="#f4b66d"/><path d="M130 124s-28-16-28-32a14 14 0 0 1 28-2 14 14 0 0 1 28 2c0 16-28 32-28 32z" fill="#f8f5ec"/></g></svg>`;
+
+const portions = item => { const m = String(item.name + ' ' + (item.description || '')).match(/(\d+(?:[.,]\d+)?)\s*(kg|gr|gram|g)\b/i); if (!m) return 0; const g = Number(m[1].replace(',', '.')) * (/kg/i.test(m[2]) ? 1000 : 1); return Math.max(1, Math.floor(g / 50)); };
+const DEDICATE_KEY = 'pethub.feedcare-dedications';
+const dedications = () => { try { return JSON.parse(localStorage.getItem(DEDICATE_KEY)) || {}; } catch { return {}; } };
+const activePet = () => window.PetaviyoPets?.active() || null;
 
 function render(c) {
-  const journey = [['shop', 'Pilih makanan', 'Pilih paket dari stok PetHub.'], ['cart', 'Bayar lewat QRIS', 'Kirim bukti, tim memverifikasi.'], ['pin', 'Lihat kabarnya', 'Ikuti status donasimu di sini.']];
   const faq = [
-    ['Bagaimana cara membayar?', 'Setelah pesanan dibuat, pindai QRIS PetHub.id dan bayar sesuai total tagihan. Unggah bukti transfer dalam 10 menit. Pesanan dianggap lunas setelah diverifikasi admin.'],
+    ['Bagaimana cara membayar?', 'Setelah pesanan dibuat, pindai QRIS PETHUB ID SHOP dan bayar sesuai total tagihan. Unggah bukti transfer dalam 10 menit. Pesanan dianggap lunas setelah diverifikasi admin.'],
     ['Apa yang terjadi jika waktu pembayaran habis?', 'Pesanan otomatis dibatalkan dan stok makanan dikembalikan. Kamu bisa membuat pesanan baru kapan saja.'],
-    ['Di mana saya melihat status donasi?', 'Di bagian "Donasi saya" di halaman ini setelah masuk ke akun PetHub. Riwayatnya tersimpan di akunmu, jadi bisa dibuka dari perangkat mana pun.'],
+    ['Kapan kabar penyaluran muncul?', 'Setelah relawan menyalurkan makanan dan admin memverifikasi foto buktinya. Foto itu tampil di linimasa donasimu.'],
   ];
-  return `<div class="feedcare-page">
-<section class="fc-editorial" aria-labelledby="fc-editorial-title"><div class="fc-editorial-stage"><span class="fc-editorial-word fc-editorial-feed" aria-hidden="true">Feed</span><figure class="fc-editorial-photo"><img src="assets/feedcare-illustrated.webp" alt="Relawan menyiapkan makanan untuk dua kucing" width="1000" height="1094"><figcaption>Satu mangkuk bisa memulai cerita baru.</figcaption></figure><span class="fc-editorial-word fc-editorial-care" aria-hidden="true">Care</span></div><div class="fc-editorial-message"><span class="sr-only">FeedCare · Berbagi untuk mereka</span><h1 id="fc-editorial-title">Beli makanannya.<br>Bantu berikan.</h1><p>Pilih makanan untuk hewan terlantar, bayar lewat QRIS, lalu ikuti kabarnya di bawah ini.</p></div></section>
-<ol class="fc-journey" aria-label="Alur FeedCare">${journey.map(([i, t, d]) => `<li><span class="fc-step-icon">${c.icon(i)}</span><div><strong>${t}</strong><p>${d}</p></div></li>`).join('')}</ol>
-<div class="fc-contribute" id="fc-choose">
- <section class="fc-package-panel"><div class="fc-section-title"><div><h2>Satu mangkuk, awal yang baik.</h2><p>Pilih makanan yang ingin kamu bagikan.</p></div><span class="fc-price-chip">Bayar via QRIS</span></div>
-  <div class="fc-package-grid" role="group" aria-label="Pilih makanan FeedCare" data-fc-items><p class="fc-loading" role="status">Memuat pilihan makanan…</p></div>
-  <div class="fc-package-note">${c.icon('feed')}<p>Pilihan diambil langsung dari stok PetHub. Stok berkurang saat pesanan dibuat dan kembali jika pembayaran tidak selesai dalam 10 menit.</p></div>
- </section>
- <aside class="fc-summary" aria-labelledby="fc-summary-title" data-fc-summary>
-  <span class="fc-summary-kicker">Yang ingin kamu bagikan</span><div data-fc-bowl>${bowl(5)}</div>
-  <h2 id="fc-summary-title">Mulai dari satu pilihan.</h2><p data-fc-summary-copy>Pilih makanan di samping untuk melanjutkan.</p>
+  const pet = activePet();
+  return `<div class="feedcare-page fc2">
+<section class="fc2-hero" aria-labelledby="fc2-title">
+ <div class="fc2-hero-copy"><span class="fc2-kicker">FeedCare</span><h1 id="fc2-title">Beli makanannya.<br>Bantu berikan.</h1><p>Pilih makanan untuk hewan jalanan, bayar lewat QRIS, lalu lihat sendiri foto penyalurannya.</p>
+ <div class="fc2-hero-actions"><button class="fc-primary" data-fc-jump="fc-choose">Pilih makanan${c.icon('arrow')}</button><button class="fc-outline" data-fc-jump="fc-my-orders">Donasi saya</button></div></div>
+ <dl class="fc2-impact" data-fc-impact aria-label="Dampak donasimu"><div><dt>Donasimu</dt><dd data-impact="orders">–</dd></div><div><dt>Porsi dibagikan</dt><dd data-impact="meals">–</dd></div><div><dt>Sudah disalurkan</dt><dd data-impact="delivered">–</dd></div></dl>
+ <img src="assets/feedcare-illustrated.webp" alt="Relawan menyiapkan makanan untuk dua kucing" width="1000" height="1094">
+</section>
+<div class="fc2-layout">
+ <div class="fc2-main">
+  <section class="fc2-block" id="fc-choose" aria-labelledby="fc2-choose-title"><div class="fc2-block-head"><span class="fc2-step">1</span><div><h2 id="fc2-choose-title">Pilih makanan</h2><p>Langsung dari stok Petaviyo. Stok kembali jika pembayaran tidak selesai dalam 10 menit.</p></div></div>
+   <div class="fc2-items" role="group" aria-label="Pilih makanan FeedCare" data-fc-items><p class="fc-loading" role="status">Memuat pilihan makanan…</p></div></section>
+  <section class="fc2-block fc-payment" id="fc-payment" data-fc-payment hidden aria-live="polite"></section>
+  <section class="fc2-block" id="fc-my-orders" aria-labelledby="fc2-orders-title"><div class="fc2-block-head"><span class="fc2-step">3</span><div><h2 id="fc2-orders-title">Donasi saya</h2><p>Ikuti perjalanan setiap donasi sampai foto penyalurannya.</p></div></div><div data-fc-orders></div></section>
+  <section class="fc-faq fc2-block"><h2>Sebelum mulai berbagi</h2>${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>
+ </div>
+ <aside class="fc2-panel" aria-labelledby="fc-summary-title" data-fc-summary>
+  <ol class="fc2-steps" aria-label="Langkah donasi"><li data-step="1" class="on">Pilih</li><li data-step="2">Bayar</li><li data-step="3">Ikuti kabar</li></ol>
+  <div class="fc2-panel-body"><div class="fc2-bowl" data-fc-bowl>${bowl(5)}</div>
+  <div><h2 id="fc-summary-title">Belum ada pilihan</h2><p data-fc-summary-copy>Pilih makanan untuk mulai berbagi.</p></div></div>
   <div class="fc-total"><span>Total</span><strong data-fc-total>—</strong></div>
   <form class="fc-donor-form" data-fc-donor hidden novalidate>
+   ${pet ? `<label class="fc2-dedicate"><input type="checkbox" name="dedicate" checked>${window.PetaviyoPets.avatar(pet)}<span>Donasi atas nama <b>${c.esc(pet.name)}</b></span></label>` : ''}
    <p class="fc-member-line" data-fc-member></p>
-   <button class="fc-primary" type="submit" data-fc-submit><span data-fc-submit-label>Buat pesanan</span>${c.icon('arrow')}</button>
-   <p class="fc-preview-note">Donasi tercatat di akun PetHub-mu. Pesanan berlaku 10 menit untuk pembayaran.</p>
+   <button class="fc-primary" type="submit" data-fc-submit><span data-fc-submit-label>Lanjut bayar</span>${c.icon('arrow')}</button>
+   <p class="fc-preview-note">Pesanan berlaku 10 menit untuk pembayaran QRIS.</p>
   </form>
   <p class="fc-save-result" role="alert" data-fc-error hidden></p>
  </aside>
 </div>
-<section class="fc-payment" id="fc-payment" data-fc-payment hidden aria-live="polite"></section>
-<section class="fc-my-plan" id="fc-my-orders"><div class="fc-section-title"><div><h2>Donasi saya</h2><p>Pesanan FeedCare dari akunmu.</p></div>${c.icon('orders')}</div><div data-fc-orders></div></section>
-<section class="fc-faq"><h2>Sebelum mulai berbagi</h2>${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>
-<footer class="fc-page-footer">Setiap makanan berarti harapan.<button class="fc-outline" data-route="home">Kembali ke kota PetHub${c.icon('arrow')}</button></footer>
 </div>`;
 }
 
 function itemCard(item, c, selected) {
-  const on = item.id === selected;
-  return `<button type="button" data-fc-item="${c.esc(item.id)}" aria-pressed="${on}" ${item.stock > 0 ? '' : 'disabled'}><span class="fc-package-number fc-item-name">${c.esc(item.name)}</span><strong>${c.money(item.price)}</strong><span class="fc-package-caption">${item.stock > 0 ? 'Stok ' + item.stock : 'Stok habis'}</span><i aria-hidden="true">${on ? '✓' : '+'}</i></button>`;
+  const on = item.id === selected; const n = portions(item);
+  return `<button type="button" class="fc2-item" data-fc-item="${c.esc(item.id)}" aria-pressed="${on}" ${item.stock > 0 ? '' : 'disabled'}><img src="${c.esc(item.imageUrl || 'assets/food-illustrated.webp')}" alt=""><span class="fc2-item-name">${c.esc(item.name)}</span>${n ? `<span class="fc2-portion">≈ ${n} porsi</span>` : ''}<span class="fc2-item-foot"><strong>${c.money(item.price)}</strong><small>${item.stock > 0 ? 'Stok ' + item.stock : 'Stok habis'}</small></span><i aria-hidden="true">${on ? '✓' : '+'}</i></button>`;
 }
 
-function ordersMarkup(c, list) {
-  if (!member()) return `<div class="fc-plan-empty"><span>Masuk untuk melihat riwayat donasimu.</span><button class="fc-outline" data-member-open="login">Masuk</button></div>`;
+const fmtDay = v => { const t = parseTime(v); return Number.isFinite(t) ? new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : ''; };
+function timeline(o, dist) {
+  const ps = o.paymentStatus; const failed = ps === 'FAILED' || o.status === 'CANCELLED';
+  const paid = ps === 'PAID'; const sent = ['VERIFYING', 'PAID'].includes(ps); const delivered = !!dist?.submission;
+  const steps = [
+    ['done', 'Pesanan dibuat', fmtDay(o.createdAt)],
+    [failed ? 'fail' : sent ? 'done' : 'now', failed ? 'Waktu bayar habis' : ps === 'REJECTED' ? 'Bukti ditolak, kirim ulang' : 'Pembayaran QRIS', sent ? 'Bukti terkirim' : ''],
+    [failed ? 'off' : paid ? 'done' : sent ? 'now' : 'off', 'Diverifikasi admin', paid ? fmtDay(o.paymentVerifiedAt) : ''],
+    [failed ? 'off' : delivered ? 'done' : paid ? 'now' : 'off', delivered ? 'Disalurkan relawan' : 'Menunggu disalurkan', delivered ? fmtDay(dist.submission.verifiedAt || dist.submission.submittedAt) : ''],
+  ];
+  return `<ol class="fc2-timeline">${steps.map(([s, t, d]) => `<li class="${s}"><span></span><div><b>${t}</b>${d ? `<small>${d}</small>` : ''}</div></li>`).join('')}</ol>`;
+}
+function ordersMarkup(c, list, dists = {}) {
+  if (!member()) return `<div class="fc-plan-empty"><span>Masuk untuk melihat donasimu dan foto penyalurannya.</span><button class="fc-outline" data-member-open="login">Masuk</button></div>`;
   if (list === null) return '<p class="fc-loading" role="status">Memuat donasimu…</p>';
-  if (!list.length) return `<div class="fc-plan-empty"><span>Belum ada donasi di akunmu.</span><button class="fc-outline" data-fc-jump="fc-choose">Pilih makanan pertama</button></div>`;
+  if (!list.length) return `<div class="fc-plan-empty"><span>Belum ada donasi. Donasi pertamamu akan tampil di sini, lengkap dengan kabar penyalurannya.</span><button class="fc-outline" data-fc-jump="fc-choose">Pilih makanan</button></div>`;
+  const ded = dedications(); const pets = window.PetaviyoPets?.list() || [];
   return list.map(o => {
-    const label = o.paymentStatus ? (STATUS[o.paymentStatus]?.[0] || o.paymentStatus) : o.status;
-    return `<article class="fc-plan-item"><span class="fc-step-icon">${c.icon('feed')}</span><div><h3>${c.esc(o.itemName)}</h3><p>${c.esc(o.orderNumber)} · ${c.money(o.totalAmount)} · <b>${c.esc(label)}</b></p></div><button class="fc-outline" data-fc-open="${c.esc(o.id)}">Lihat pembayaran</button></article>`;
+    const dist = dists[o.id]; const pet = pets.find(p => p.id === ded[o.id]);
+    const payable = ['PENDING', 'REJECTED', 'VERIFYING', null].includes(o.paymentStatus) && o.status !== 'CANCELLED';
+    const photos = dist?.submission?.evidence || [];
+    return `<article class="fc2-order"><header><div><h3>${c.esc(o.itemName)}</h3><p>${c.esc(o.orderNumber)} · ${c.money(o.totalAmount)}${pet ? ` · atas nama <b>${c.esc(pet.name)}</b>` : ''}</p></div>${payable ? `<button class="fc-outline" data-fc-open="${c.esc(o.id)}">${o.paymentStatus === 'VERIFYING' ? 'Lihat status' : 'Bayar'}</button>` : ''}</header>
+${timeline(o, dist)}${photos.length ? `<div class="fc2-photos" aria-label="Foto penyaluran">${photos.slice(0, 4).map(ph => `<img src="${c.esc(ph.imageUrl)}" alt="Foto penyaluran makanan" loading="lazy">`).join('')}</div>` : ''}</article>`;
   }).join('');
 }
 
@@ -74,7 +100,7 @@ function paymentMarkup(c, order, p) {
   const [title, copy] = STATUS[p.status] || [p.status, ''];
   const open = ['PENDING', 'REJECTED'].includes(p.status);
   const left = deadlineOf(p) - Date.now();
-  return `<div class="fc-section-title"><div><h2>Pembayaran ${c.esc(order.orderNumber)}</h2><p>${c.esc(order.itemName)}</p></div><span class="fc-status-chip" data-state="${c.esc(p.status)}">${c.esc(title)}</span></div>
+  return `<div class="fc-section-title fc2-block-head"><span class="fc2-step">2</span><div><h2>Pembayaran ${c.esc(order.orderNumber)}</h2><p>${c.esc(order.itemName)}</p></div><span class="fc-status-chip" data-state="${c.esc(p.status)}">${c.esc(title)}</span></div>
 <div class="fc-payment-grid">
  <div class="fc-pay-info">
   <div class="fc-total"><span>Total tagihan</span><strong>${c.money(p.amount)}</strong></div>
@@ -90,7 +116,7 @@ function paymentMarkup(c, order, p) {
   ${p.status === 'VERIFYING' ? '<p class="fc-preview-note">Status diperbarui otomatis setiap 20 detik.</p>' : ''}
   ${p.status === 'FAILED' ? `<button class="fc-outline" data-fc-jump="fc-choose">Buat pesanan baru</button>` : ''}
  </div>
- ${open ? `<figure class="fc-qris"><img src="assets/qris-pethub.id.jpeg" alt="QRIS resmi PetHub.id untuk pembayaran FeedCare" width="480" height="480"><figcaption><ol><li>Buka aplikasi bank atau dompet digital yang mendukung QRIS.</li><li>Pindai QRIS PetHub.id, masukkan nominal persis ${c.money(p.amount)}.</li><li>Simpan bukti transaksi lalu unggah di formulir ini.</li></ol><p><b>Penting:</b> QRIS ini dipakai bersama dan tidak mengonfirmasi pembayaran otomatis. Pesanan baru lunas setelah diverifikasi admin.</p></figcaption></figure>` : ''}
+ ${open ? `<figure class="fc-qris"><img src="assets/qris-pethub.id.jpeg" alt="QRIS resmi PETHUB ID SHOP untuk pembayaran FeedCare" width="480" height="480"><figcaption><ol><li>Buka aplikasi bank atau dompet digital yang mendukung QRIS.</li><li>Pindai QRIS PETHUB ID SHOP, masukkan nominal persis ${c.money(p.amount)}.</li><li>Simpan bukti transaksi lalu unggah di formulir ini.</li></ol><p><b>Penting:</b> QRIS ini dipakai bersama dan tidak mengonfirmasi pembayaran otomatis. Pesanan baru lunas setelah diverifikasi admin.</p></figcaption></figure>` : ''}
 </div>`;
 }
 
@@ -117,14 +143,23 @@ function mount(root, c, initial) {
   const $ = s => root.querySelector(s);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const jump = id => root.querySelector('#' + id)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-  let items = [], selected = null, active = null, orders = null;
+  let items = [], selected = null, active = null, orders = null, dists = {};
+  const setStep = n => root.querySelectorAll('.fc2-steps li').forEach(li => { const k = Number(li.dataset.step); li.className = k < n ? 'done' : k === n ? 'on' : ''; });
+  const paintImpact = () => {
+    const box = $('[data-fc-impact]'); if (!box) return;
+    const paid = (orders || []).filter(o => o.paymentStatus === 'PAID');
+    const meals = paid.reduce((n, o) => n + (portions({ name: o.itemName }) || 1) * (o.quantity || 1), 0);
+    const delivered = Object.values(dists).filter(d => d?.submission).length;
+    const set = (k, v) => { box.querySelector(`[data-impact="${k}"]`).textContent = v; };
+    set('orders', member() && orders ? paid.length : '–'); set('meals', member() && orders ? '±' + meals : '–'); set('delivered', member() && orders ? delivered : '–');
+  };
 
   const showError = (el, text) => { el.textContent = text; el.hidden = !text; };
-  const paintOrders = () => { $('[data-fc-orders]').innerHTML = ordersMarkup(c, orders); };
+  const paintOrders = () => { $('[data-fc-orders]').innerHTML = ordersMarkup(c, orders, dists); paintImpact(); };
   const paintMember = () => {
     const m = member(); const line = $('[data-fc-member]'); if (!line) return;
-    line.textContent = m ? 'Donasi atas nama ' + m.name + '.' : 'Masuk atau daftar akun PetHub untuk berdonasi.';
-    $('[data-fc-submit-label]').textContent = m ? 'Buat pesanan' : 'Masuk untuk berdonasi';
+    line.textContent = m ? 'Donasi atas nama ' + m.name + '.' : 'Masuk atau daftar akun Petaviyo untuk berdonasi.';
+    $('[data-fc-submit-label]').textContent = m ? 'Lanjut bayar' : 'Masuk untuk berdonasi';
   };
   const paintItems = () => {
     const box = $('[data-fc-items]');
@@ -136,7 +171,8 @@ function mount(root, c, initial) {
     selected = id; c.setPackage(id); paintItems();
     $('[data-fc-bowl]').innerHTML = bowl(Math.min(60, Math.round(Number(item.price) / 5000)));
     $('#fc-summary-title').textContent = item.name;
-    $('[data-fc-summary-copy]').textContent = item.description || 'Makanan untuk hewan terlantar.';
+    const n = portions(item); $('[data-fc-summary-copy]').textContent = n ? `≈ ${n} porsi untuk hewan jalanan.` : (item.description || 'Makanan untuk hewan jalanan.');
+    setStep(1);
     $('[data-fc-total]').textContent = c.money(item.price);
     $('[data-fc-donor]').hidden = false; paintMember();
     showError($('[data-fc-error]'), '');
@@ -146,18 +182,21 @@ function mount(root, c, initial) {
     if (!member()) { orders = null; paintOrders(); return; }
     try { const list = await api('feedcare/orders/mine'); orders = Array.isArray(list) ? list : []; }
     catch { orders = orders || []; }
+    if (signal.aborted) return; paintOrders();
+    try { const rows = await api('feedcare/distributions/mine'); dists = Object.fromEntries((Array.isArray(rows) ? rows : []).filter(r => r.submission).map(r => [r.orderId, r])); }
+    catch { /* kabar penyaluran opsional */ }
     if (!signal.aborted) paintOrders();
   };
 
   const openPayment = async order => {
-    active = order; clearInterval(pollTimer);
+    active = order; clearInterval(pollTimer); setStep(2);
     const box = $('[data-fc-payment]'); box.hidden = false;
     try {
       const p = await api('feedcare/payments/order/' + encodeURIComponent(order.id));
       if (signal.aborted || active?.id !== order.id) return;
       const known = orders?.find(o => o.id === order.id);
       if (known && known.paymentStatus !== p.status) { known.paymentStatus = p.status; paintOrders(); }
-      box.innerHTML = paymentMarkup(c, order, p);
+      box.innerHTML = paymentMarkup(c, order, p); if (['VERIFYING', 'PAID'].includes(p.status)) setStep(3);
       if (p.status === 'VERIFYING') pollTimer = setInterval(() => !signal.aborted && active?.id === order.id && openPayment(order), 20000);
     } catch (e) { box.innerHTML = `<p class="fc-save-result" role="alert">${c.esc(e.message)}</p>`; }
   };
@@ -181,6 +220,7 @@ function mount(root, c, initial) {
         if (signal.aborted) return;
         const order = await api('feedcare/orders', { method: 'POST', body: { itemId: item.id, paymentMethod: 'QRIS' } });
         const entry = { id: order.id, orderNumber: order.orderNumber, itemName: item.name, totalAmount: order.totalAmount, status: order.status, paymentStatus: 'PENDING' };
+        if (form.elements.namedItem('dedicate')?.checked && activePet()) { const d = dedications(); d[order.id] = activePet().id; try { localStorage.setItem(DEDICATE_KEY, JSON.stringify(d)); } catch { /* diblokir */ } }
         orders = [entry, ...(orders || []).filter(o => o.id !== entry.id)]; paintOrders();
         item.stock = Math.max(0, item.stock - 1); paintItems();
         await openPayment(entry); jump('fc-payment');
@@ -210,9 +250,12 @@ function mount(root, c, initial) {
 
   document.addEventListener('pethub:member', () => { if (signal.aborted) return; paintMember(); orders = null; refreshOrders(); }, { signal });
   paintOrders(); window.PetHubMember?.ready.then(() => !signal.aborted && refreshOrders());
-  api('catalog/items/feedcare').then(list => {
+  // Backend mengirim semua produk; FeedCare hanya untuk makanan: item bertanda
+  // isFeedCareEligible, atau yang kategorinya Makanan.
+  Promise.all([api('catalog/items/feedcare'), api('marketplace/categories').catch(() => null)]).then(([list, cats]) => {
     if (signal.aborted) return;
-    items = (Array.isArray(list) ? list : []).filter(i => i.isActive !== false);
+    const food = new Set((Array.isArray(cats) ? cats : []).filter(k => /makanan|pakan|food/i.test(k.name)).map(k => k.id));
+    items = (Array.isArray(list) ? list : []).filter(i => i.isActive !== false && (i.isFeedCareEligible === true || food.has(i.categoryId) || (!food.size && /makanan|pakan|food/i.test(i.name))));
     paintItems();
     const remembered = typeof initial === 'string' ? initial : null;
     if (remembered && items.some(i => i.id === remembered)) choose(remembered);

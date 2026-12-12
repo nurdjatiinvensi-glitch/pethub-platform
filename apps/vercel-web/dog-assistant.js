@@ -5,7 +5,7 @@
   const log=root.querySelector('.dog-messages');
   const input=document.querySelector('#dog-query');
   const close=root.querySelector('.dog-close');
-  function setOpen(open,restore=true){panel.hidden=!open;root.classList.toggle('open',open);launcher.setAttribute('aria-expanded',String(open));launcher.setAttribute('aria-label',open?'Tutup bantuan PetHub AI':'Buka bantuan PetHub AI');if(open)close.focus({preventScroll:true});else if(restore)launcher.focus({preventScroll:true})}
+  function setOpen(open,restore=true){panel.hidden=!open;root.classList.toggle('open',open);launcher.setAttribute('aria-expanded',String(open));launcher.setAttribute('aria-label',open?'Tutup bantuan Petaviyo AI':'Buka bantuan Petaviyo AI');if(open)close.focus({preventScroll:true});else if(restore)launcher.focus({preventScroll:true})}
   launcher.addEventListener('click',()=>setOpen(panel.hidden));
   close.addEventListener('click',()=>setOpen(false));
   root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();setOpen(false)}});
@@ -24,7 +24,7 @@
     else if(/event|agenda|acara/.test(q)){message='Agenda komunitas akan ditampilkan di bagian Event setelah tersedia.';route='event';label='Lihat Event'}
     else if(/artikel|baca|panduan/.test(q)){message='Ada ringkasan bacaan tentang nutrisi, kesehatan, dan grooming di Artikel & Edukasi.';route='articles';label='Buka Artikel & Edukasi'}
     else if(/produk|makan|mainan|belanja|aksesori|beli/.test(q)){message='Cari kebutuhan sahabatmu di Belanja. Kamu bisa memakai pencarian, kategori, dan filter harga.';route='shop';label='Jelajahi produk'}
-    else{message='Aku bisa menunjukkan bagian PetHub yang kamu butuhkan. Coba tulis produk, grooming, FeedCare, atau profil hewan. Percakapan AI bebas belum tersedia.'}
+    else{message='Aku bisa menunjukkan bagian Petaviyo yang kamu butuhkan. Coba tulis produk, grooming, FeedCare, atau profil hewan. Percakapan AI bebas belum tersedia.'}
     addMessage(text,'dog-user');const reply=addMessage(message,'dog-reply');
     if(route){const action=document.createElement('button');action.type='button';action.className='dog-action';action.dataset.route=route;action.textContent=label;reply.append(action)}
     log.scrollTop=log.scrollHeight;
