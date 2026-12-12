@@ -38,3 +38,6 @@
 .category-chips button.active,.pv-tabs button[aria-pressed="true"]{background:#064e4b;color:#fff;box-shadow:inset 0 -4px 0 #9ee86a}
 /* Badge kecocokan lebih ceria */
 .product-card.fit-fit .pv-fit,.pv-fit.fit{background:#c8f7a8}
+
+/* page-transition.js: garis warna saat pindah halaman */
+.pv-route-bar{position:fixed;top:0;left:0;right:0;z-index:200;height:4px;pointer-events:none;opacity:0;transform-origin:left center;background:linear-gradient(90deg,#f47b20,#ffd23f 40%,#2fb35a 75%,#4cc3ff);border-radius:0 4px 4px 0}
