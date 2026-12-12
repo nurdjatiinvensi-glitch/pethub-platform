@@ -23,11 +23,17 @@ const bowl = n => `<svg viewBox="0 0 260 165" role="img" aria-label="Ilustrasi m
 
 // Mangkuk kota: terisi oleh porsi yang sudah kamu bagikan, penuh setiap 50 porsi (satu stiker emas).
 const GOAL = 50;
-function bigBowl(meals) {
-  const pct = meals > 0 && meals % GOAL === 0 ? 1 : (meals % GOAL) / GOAL, y = Math.round(150 - 88 * pct);
-  const kib = pct > .04 ? Array.from({ length: 16 }, (_, i) => `<circle clip-path="url(#fc3-in)" cx="${44 + (i * 23) % 196}" cy="${y + 2 + (i % 3) * 4}" r="10" fill="${i % 2 ? '#b9783e' : '#d99a5b'}"/>`).join('') : '';
+function bigBowl(meals, add = 0, id = 'fc3') {
+  const lvl = m => m > 0 && m % GOAL === 0 ? 1 : (m % GOAL) / GOAL;
+  const pct = lvl(meals), y = Math.round(150 - 88 * pct);
+  const after = meals + add, crosses = add > 0 && Math.floor(after / GOAL) > Math.floor(meals / GOAL);
+  const pPct = add ? (crosses ? 1 : lvl(after)) : pct, py = Math.round(150 - 88 * pPct);
+  const kib = pct > .04 ? Array.from({ length: 16 }, (_, i) => `<circle clip-path="url(#${id}-in)" cx="${44 + (i * 23) % 196}" cy="${y + 2 + (i % 3) * 4}" r="10" fill="${i % 2 ? '#b9783e' : '#d99a5b'}"/>`).join('') : '';
   const left = GOAL - (meals % GOAL || (meals ? GOAL : 0));
-  return `<svg viewBox="0 0 280 180" role="img" aria-label="Mangkuk kota terisi ${Math.round(pct * 100)} persen"><defs><clipPath id="fc3-in"><path d="M20 62h240l-28 92H48z"/></clipPath></defs><ellipse cx="140" cy="166" rx="112" ry="9" fill="#064e4b" opacity=".15"/><path d="M20 62h240l-28 92H48z" fill="#fff8ea"/><rect clip-path="url(#fc3-in)" x="0" y="${y}" width="280" height="180" fill="#f4b66d"/>${kib}<g fill="none" stroke="#064e4b" stroke-width="5" stroke-linejoin="round"><path d="M20 62h240l-28 92H48z"/><path d="M12 62h256" stroke-linecap="round" stroke-width="7"/></g><path d="M140 128s-22-13-22-26a11 11 0 0 1 22-2 11 11 0 0 1 22 2c0 13-22 26-22 26z" fill="#f8f5ec" stroke="#064e4b" stroke-width="4"/></svg><figcaption><b>${meals ? '±' + meals + ' porsi darimu' : 'Mangkuk masih kosong'}</b><span>${meals ? left + ' porsi lagi untuk stiker emas' : 'Porsi pertamamu akan mengisinya'}</span></figcaption>`;
+  const cap = add
+    ? [`+${add} porsi dari pilihanmu`, crosses ? (meals ? '±' + meals + ' jadi ±' + after + ' porsi, mangkuk penuh, stiker emas!' : 'Mangkuk penuh, stiker emas untukmu!') : `Jadi ±${after} porsi, ${GOAL - (after % GOAL)} lagi untuk stiker emas`]
+    : [meals ? '±' + meals + ' porsi darimu' : 'Mangkuk masih kosong', meals ? left + ' porsi lagi untuk stiker emas' : 'Porsi pertamamu akan mengisinya'];
+  return `<svg viewBox="0 48 280 132" role="img" aria-label="Mangkuk kota terisi ${Math.round(pPct * 100)} persen"><defs><clipPath id="${id}-in"><path d="M20 62h240l-28 92H48z"/></clipPath><pattern id="${id}-new" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="14" height="14" fill="#fbd9a6"/><rect width="7" height="14" fill="#f4b66d"/></pattern></defs><ellipse cx="140" cy="166" rx="112" ry="9" fill="#064e4b" opacity=".15"/><path d="M20 62h240l-28 92H48z" fill="#fff8ea"/>${add ? `<rect class="fc3-pour" clip-path="url(#${id}-in)" x="0" y="${py}" width="280" height="180" fill="url(#${id}-new)"/>` : ''}<rect clip-path="url(#${id}-in)" x="0" y="${y}" width="280" height="180" fill="#f4b66d"/>${kib}<g fill="none" stroke="#064e4b" stroke-width="5" stroke-linejoin="round"><path d="M20 62h240l-28 92H48z"/><path d="M12 62h256" stroke-linecap="round" stroke-width="7"/></g><path d="M140 128s-22-13-22-26a11 11 0 0 1 22-2 11 11 0 0 1 22 2c0 13-22 26-22 26z" fill="#f8f5ec" stroke="#064e4b" stroke-width="4"/></svg><figcaption><b>${cap[0]}</b><span>${cap[1]}</span></figcaption>`;
 }
 const portions = item => { const m = String(item.name + ' ' + (item.description || '')).match(/(\d+(?:[.,]\d+)?)\s*(kg|gr|gram|g)\b/i); if (!m) return 0; const g = Number(m[1].replace(',', '.')) * (/kg/i.test(m[2]) ? 1000 : 1); return Math.max(1, Math.floor(g / 50)); };
 const DEDICATE_KEY = 'pethub.feedcare-dedications';
@@ -277,5 +283,17 @@ function mount(root, c, initial) {
   });
 }
 
-window.PetHubFeedCare = { render, mount, unmount: () => controller?.abort(), compressImage };
+// Dipakai juga oleh section FeedCare di Beranda supaya data dan visualnya sama.
+function loadItems() {
+  return Promise.all([api('catalog/items/feedcare'), api('marketplace/categories').catch(() => null)]).then(([list, cats]) => {
+    const food = new Set((Array.isArray(cats) ? cats : []).filter(k => /makanan|pakan|food/i.test(k.name)).map(k => k.id));
+    return (Array.isArray(list) ? list : []).filter(i => i.isActive !== false && i.stock > 0 && (i.isFeedCareEligible === true || food.has(i.categoryId) || (!food.size && /makanan|pakan|food/i.test(i.name))));
+  });
+}
+async function myMeals() {
+  if (!member()) return 0;
+  const list = await api('feedcare/orders/mine').catch(() => []);
+  return (Array.isArray(list) ? list : []).filter(o => o.paymentStatus === 'PAID').reduce((n, o) => n + (portions({ name: o.itemName }) || 1) * (o.quantity || 1), 0);
+}
+window.PetHubFeedCare = { render, mount, bigBowl, portions, loadItems, myMeals, unmount: () => controller?.abort(), compressImage };
 })();
