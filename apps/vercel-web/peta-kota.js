@@ -228,7 +228,8 @@ function mount(root, opts = {}) {
     cleanup(); if (ac) ac.abort(); ac = new AbortController(); const sig = { signal: ac.signal };
     const L = mobile ? LAYOUTS.mob : LAYOUTS.desk, tap = hoverless || !!L.mobile;
     const yo = Math.round(L.bw * .06), cols = L.mobile ? 2 : 5, rows = Array.from({ length: Math.ceil(ECO.length / cols) }, (_, i) => ECO.slice(i * cols, i * cols + cols));
-    const cardHTML = '<aside class="pm-card' + (L.mobile ? ' is-sheet' : '') + '" data-card hidden></aside>';
+    // Desktop: detail tampil di panel di bawah peta (bukan melayang di atas peta).
+    const cardHTML = L.mobile ? '<aside class="pm-card is-sheet" data-card hidden></aside>' : '<aside class="pm-card is-below" data-card aria-live="polite"></aside>';
     root.innerHTML = `<section class="pm">
       <header class="pm-head"><div><h2>Jelajahi Kota Petaviyo</h2><p></p></div>
         <div class="pm-toggle" role="group" aria-label="Tampilan"><button type="button" data-v="map" aria-pressed="true">Peta</button><button type="button" data-v="list" aria-pressed="false">Daftar</button></div></header>
@@ -237,8 +238,7 @@ function mount(root, opts = {}) {
         <span class="pm-park-label" style="--x:${L.OX + L.label[0]};--y:${L.OY + L.label[1]}">Taman Petaviyo</span>
         ${ECO.map(e => { const [x, y] = L.base[e.id]; return `<button type="button" class="pm-b" data-id="${e.id}" style="--x:${L.OX + x};--y:${L.OY + y + yo}" aria-label="${e.n}. ${e.label}. ${e.line}"><span class="pm-art">${art[e.id]()}</span><span class="pm-num">${e.n}</span><span class="pm-name">${e.label}</span></button>`; }).join('')}
         <div class="pm-dog" data-dog style="--dx:${L.OX + L.park[0]};--dy:${L.OY + L.park[1] + yo}">${DOG}<span class="pm-here">Kamu di sini</span></div>
-        ${L.mobile ? '' : cardHTML}
-      </div></div></div>
+      </div></div></div>${L.mobile ? '' : cardHTML}
       <div class="pm-townwrap" data-list hidden><div class="pm-town"><span class="pm-cloud c1"><svg viewBox="0 0 120 50" aria-hidden="true"><path d="M22 46a17 17 0 0 1 1-32 23 23 0 0 1 43-5 19 19 0 0 1 31 13 14 14 0 0 1 0 24z" fill="#f8f5ec" stroke="#064e4b" stroke-width="3" stroke-linejoin="round"/></svg></span><span class="pm-cloud c2"><svg viewBox="0 0 120 50" aria-hidden="true"><path d="M22 46a17 17 0 0 1 1-32 23 23 0 0 1 43-5 19 19 0 0 1 31 13 14 14 0 0 1 0 24z" fill="#f8f5ec" stroke="#064e4b" stroke-width="3" stroke-linejoin="round"/></svg></span><span class="pm-cloud c3"><svg viewBox="0 0 120 50" aria-hidden="true"><path d="M22 46a17 17 0 0 1 1-32 23 23 0 0 1 43-5 19 19 0 0 1 31 13 14 14 0 0 1 0 24z" fill="#f8f5ec" stroke="#064e4b" stroke-width="3" stroke-linejoin="round"/></svg></span>
         <div class="pm-street">${rows.map(r => `<div class="pm-trow" style="--cols:${cols}">${r.map(e => `<button type="button" class="pm-tb" data-id="${e.id}" aria-label="${e.n}. ${e.label}. ${e.line}"><span class="pm-art">${art[e.id]()}</span><span class="pm-num">${e.n}</span><span class="pm-name">${e.label}</span></button>`).join('')}</div>`).join('')}</div></div>
         <div class="pm-tboard" data-tboard><strong>Arahkan kursor ke bangunan.</strong><span>Klik untuk masuk.</span></div></div>${L.mobile ? cardHTML : ''}</section>`;
@@ -296,24 +296,7 @@ function mount(root, opts = {}) {
     const showCard = (btn, e) => {
       card.innerHTML = `<div class="pm-card-top"><b class="pm-n">${e.n}</b><h3>${e.label}</h3>${chip(e)}${L.mobile ? '<button type="button" class="pm-x" data-map-close aria-label="Tutup detail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : ''}</div><p>${e.line}</p><ul>${e.items.map(i => `<li>${i}</li>`).join('')}</ul>${tap ? `<button type="button" class="pm-btn" data-enter="${e.id}">Masuk ke ${e.label}${arrow}</button>` : ''}`;
       card.hidden = false;
-      if (!L.mobile) {
-        const m = map.getBoundingClientRect(), w = Math.min(400, m.width - 16), g = 10;
-        card.style.width = w + 'px';
-        const h = card.offsetHeight, rel = el => { const r = el.getBoundingClientRect(); return { l: r.left - m.left, t: r.top - m.top, r: r.right - m.left, b: r.bottom - m.top + 30 }; };
-        const B = rel(btn), others = $$('.pm-b').filter(x => x !== btn).map(rel);
-        const cx = (B.l + B.r) / 2;
-        let best = null;
-        const obstacles = [B, ...others];
-        for (let y = 8; y <= Math.max(8, m.height - h - 8); y += 6) {
-          for (let x = 8; x <= Math.max(8, m.width - w - 8); x += 6) {
-            let overlap = 0;
-            for (const o of obstacles) overlap += Math.max(0, Math.min(x+w,o.r+4)-Math.max(x,o.l-4)) * Math.max(0, Math.min(y+h,o.b+4)-Math.max(y,o.t-4));
-            const cost = overlap * 20 + Math.abs(x+w/2-cx) + Math.abs(y+h/2-(B.t+B.b)/2);
-            if (!best || cost < best.cost) best = {x,y,cost};
-          }
-        }
-        card.style.left = best.x + 'px'; card.style.top = best.y + 'px';
-      }
+      card.classList.remove('is-idle');
       card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
     };
     const select = id => {
@@ -325,19 +308,19 @@ function mount(root, opts = {}) {
       if (tap) btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
       dog.classList.add('moved'); showCard(btn, byId[id]); lightTrail(id); go(id);
     };
-    const clear = () => { sel = null; card.hidden = true; $('.pm').classList.remove('has-sheet'); $$('.pm-b').forEach(b => b.classList.remove('is-sel')); lightTrail(null); go('P'); };
+    const idleCard = () => { card.hidden = false; card.classList.add('is-idle'); card.innerHTML = '<p class="pm-card-idle"><b>Arahkan kursor ke bangunan</b> untuk melihat detailnya di sini. Klik bangunan untuk masuk.</p>'; };
+    const clear = () => { sel = null; if (L.mobile) card.hidden = true; else idleCard(); $('.pm').classList.remove('has-sheet'); $$('.pm-b').forEach(b => b.classList.remove('is-sel')); lightTrail(null); go('P'); };
 
     $$('.pm-b').forEach(b => {
       b.addEventListener('mouseenter', () => { if (!tap) select(b.dataset.id); });
       b.addEventListener('focus', () => { if (!tap) select(b.dataset.id); });
       b.addEventListener('click', e => { e.stopPropagation(); if (tap && sel !== b.dataset.id) select(b.dataset.id); else enter(b.dataset.id); });
     });
-    map.addEventListener('mouseleave', () => { if (tap) return; timer = setTimeout(() => { if (!map.contains(document.activeElement)) clear(); }, 450); });
+    // Desktop: pilihan terakhir tetap tampil di panel bawah, supaya tombol "Masuk" bisa diklik.
     map.addEventListener('mouseenter', () => clearTimeout(timer));
     map.addEventListener('click', e => { if (!e.target.closest('.pm-b')) clear(); });
     card.addEventListener('click', e => { const en = e.target.closest('[data-enter]'); if (en) return enter(en.dataset.enter); if (e.target.closest('[data-map-close]')) clear(); });
     root.addEventListener('keydown', e => { if (e.key === 'Escape' && sel) { clear(); document.activeElement?.blur?.(); } }, sig);
-    addEventListener('resize', () => { if (sel && !L.mobile) showCard($(`.pm-b[data-id="${sel}"]`), byId[sel]); }, sig);
 
     /* peta / daftar */
     const setView = v => {
@@ -346,6 +329,7 @@ function mount(root, opts = {}) {
       $('[data-map-view]').hidden = v === 'list'; $('[data-list]').hidden = v !== 'list';
       $('.pm-head p').textContent = v === 'list' ? (tap ? 'Sepuluh tempat, satu kota. Ketuk bangunannya.' : 'Sepuluh tempat, satu kota. Klik bangunannya.') : (tap ? 'Sepuluh tempat, satu kota. Ketuk bangunannya.' : 'Sepuluh tempat, satu kota. Arahkan kursor ke bangunan.');
       if (v === 'list') clear();
+      if (!L.mobile) card.hidden = v === 'list';
     };
     $$('[data-v]').forEach(b => b.addEventListener('click', () => setView(b.dataset.v)));
     const tb = $('[data-tboard]');
@@ -355,6 +339,7 @@ function mount(root, opts = {}) {
       b.addEventListener('focus', () => tshow(byId[b.dataset.id]));
       b.addEventListener('click', () => enter(b.dataset.id));
     });
+    if (!L.mobile) idleCard();
     setView(view);
     cleanup = () => { cancelAnimationFrame(raf); clearTimeout(timer); };
     api = { select, clear, setView };

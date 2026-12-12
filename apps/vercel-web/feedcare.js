@@ -21,6 +21,14 @@ const clock = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Mat
 
 const bowl = n => `<svg viewBox="0 0 260 165" role="img" aria-label="Ilustrasi mangkuk makanan"><ellipse cx="130" cy="151" rx="104" ry="9" fill="#064e4b" opacity=".12"/><g stroke="#064e4b" stroke-width="4" stroke-linejoin="round"><path d="M28 71h204l-21 68H49z" fill="#f4b66d"/><ellipse cx="130" cy="71" rx="102" ry="23" fill="#fff1d5"/>${Array.from({ length: Math.min(32, Math.round(n / 2) + 5) }, (_, i) => `<circle cx="${54 + (i * 29) % 154}" cy="${65 - Math.floor(i / 8) * 8 + (i % 3) * 4}" r="8" fill="${i % 2 ? '#b9783e' : '#d99a5b'}"/>`).join('')}<path d="M28 71q102 50 204 0l-21 68H49z" fill="#f4b66d"/><path d="M130 124s-28-16-28-32a14 14 0 0 1 28-2 14 14 0 0 1 28 2c0 16-28 32-28 32z" fill="#f8f5ec"/></g></svg>`;
 
+// Mangkuk kota: terisi oleh porsi yang sudah kamu bagikan, penuh setiap 50 porsi (satu stiker emas).
+const GOAL = 50;
+function bigBowl(meals) {
+  const pct = meals > 0 && meals % GOAL === 0 ? 1 : (meals % GOAL) / GOAL, y = Math.round(150 - 88 * pct);
+  const kib = pct > .04 ? Array.from({ length: 16 }, (_, i) => `<circle clip-path="url(#fc3-in)" cx="${44 + (i * 23) % 196}" cy="${y + 2 + (i % 3) * 4}" r="10" fill="${i % 2 ? '#b9783e' : '#d99a5b'}"/>`).join('') : '';
+  const left = GOAL - (meals % GOAL || (meals ? GOAL : 0));
+  return `<svg viewBox="0 0 280 180" role="img" aria-label="Mangkuk kota terisi ${Math.round(pct * 100)} persen"><defs><clipPath id="fc3-in"><path d="M20 62h240l-28 92H48z"/></clipPath></defs><ellipse cx="140" cy="166" rx="112" ry="9" fill="#064e4b" opacity=".15"/><path d="M20 62h240l-28 92H48z" fill="#fff8ea"/><rect clip-path="url(#fc3-in)" x="0" y="${y}" width="280" height="180" fill="#f4b66d"/>${kib}<g fill="none" stroke="#064e4b" stroke-width="5" stroke-linejoin="round"><path d="M20 62h240l-28 92H48z"/><path d="M12 62h256" stroke-linecap="round" stroke-width="7"/></g><path d="M140 128s-22-13-22-26a11 11 0 0 1 22-2 11 11 0 0 1 22 2c0 13-22 26-22 26z" fill="#f8f5ec" stroke="#064e4b" stroke-width="4"/></svg><figcaption><b>${meals ? '±' + meals + ' porsi darimu' : 'Mangkuk masih kosong'}</b><span>${meals ? left + ' porsi lagi untuk stiker emas' : 'Porsi pertamamu akan mengisinya'}</span></figcaption>`;
+}
 const portions = item => { const m = String(item.name + ' ' + (item.description || '')).match(/(\d+(?:[.,]\d+)?)\s*(kg|gr|gram|g)\b/i); if (!m) return 0; const g = Number(m[1].replace(',', '.')) * (/kg/i.test(m[2]) ? 1000 : 1); return Math.max(1, Math.floor(g / 50)); };
 const DEDICATE_KEY = 'pethub.feedcare-dedications';
 const dedications = () => { try { return JSON.parse(localStorage.getItem(DEDICATE_KEY)) || {}; } catch { return {}; } };
@@ -34,18 +42,18 @@ function render(c) {
   ];
   const pet = activePet();
   return `<div class="feedcare-page fc2">
-<section class="fc2-hero" aria-labelledby="fc2-title">
- <div class="fc2-hero-copy"><span class="fc2-kicker">FeedCare</span><h1 id="fc2-title">Beli makanannya.<br>Bantu berikan.</h1><p>Pilih makanan untuk hewan jalanan, bayar lewat QRIS, lalu lihat sendiri foto penyalurannya.</p>
- <div class="fc2-hero-actions"><button class="fc-primary" data-fc-jump="fc-choose">Pilih makanan${c.icon('arrow')}</button><button class="fc-outline" data-fc-jump="fc-my-orders">Donasi saya</button></div></div>
- <dl class="fc2-impact" data-fc-impact aria-label="Dampak donasimu"><div><dt>Donasimu</dt><dd data-impact="orders">–</dd></div><div><dt>Porsi dibagikan</dt><dd data-impact="meals">–</dd></div><div><dt>Sudah disalurkan</dt><dd data-impact="delivered">–</dd></div></dl>
- <img src="assets/feedcare-illustrated.webp" alt="Relawan menyiapkan makanan untuk dua kucing" width="1000" height="1094">
+<section class="fc2-hero fc3-hero" aria-labelledby="fc2-title">
+ <div class="fc2-hero-copy"><span class="fc2-kicker">FeedCare · dapur kota Petaviyo</span><h1 id="fc2-title">Isi mangkuk<br>kota hari ini.</h1><p>Pilih makanan untuk hewan jalanan, bayar lewat QRIS, lalu kumpulkan stiker dari foto penyalurannya.</p>
+ <div class="fc2-hero-actions"><button class="fc-primary" data-fc-jump="fc-choose">Pilih makanan${c.icon('arrow')}</button><button class="fc-outline" data-fc-jump="fc-my-orders">Buku stikerku</button></div></div>
+ <figure class="fc3-bigbowl" data-fc-bigbowl>${bigBowl(0)}</figure>
+ <dl class="fc2-impact fc3-stations" data-fc-impact aria-label="Dampak donasimu"><div><dt>Donasimu</dt><dd data-impact="orders">–</dd></div><div><dt>Porsi dibagikan</dt><dd data-impact="meals">–</dd></div><div><dt>Sudah disalurkan</dt><dd data-impact="delivered">–</dd></div></dl>
 </section>
 <div class="fc2-layout">
  <div class="fc2-main">
-  <section class="fc2-block" id="fc-choose" aria-labelledby="fc2-choose-title"><div class="fc2-block-head"><span class="fc2-step">1</span><div><h2 id="fc2-choose-title">Pilih makanan</h2><p>Langsung dari stok Petaviyo. Stok kembali jika pembayaran tidak selesai dalam 10 menit.</p></div></div>
+  <section class="fc2-block" id="fc-choose" aria-labelledby="fc2-choose-title"><div class="fc2-block-head"><span class="fc2-step">1</span><div><h2 id="fc2-choose-title">Pilih makanan untuk mangkuk kota</h2><p>Langsung dari stok Petaviyo. Stok kembali jika pembayaran tidak selesai dalam 10 menit.</p></div></div>
    <div class="fc2-items" role="group" aria-label="Pilih makanan FeedCare" data-fc-items><p class="fc-loading" role="status">Memuat pilihan makanan…</p></div></section>
   <section class="fc2-block fc-payment" id="fc-payment" data-fc-payment hidden aria-live="polite"></section>
-  <section class="fc2-block" id="fc-my-orders" aria-labelledby="fc2-orders-title"><div class="fc2-block-head"><span class="fc2-step">3</span><div><h2 id="fc2-orders-title">Donasi saya</h2><p>Ikuti perjalanan setiap donasi sampai foto penyalurannya.</p></div></div><div data-fc-orders></div></section>
+  <section class="fc2-block" id="fc-my-orders" aria-labelledby="fc2-orders-title"><div class="fc2-block-head"><span class="fc2-step">3</span><div><h2 id="fc2-orders-title">Buku stikerku</h2><p>Setiap donasi jadi satu stiker. Ikuti perjalanannya sampai foto penyaluran.</p></div></div><div data-fc-orders></div></section>
   <section class="fc-faq fc2-block"><h2>Sebelum mulai berbagi</h2>${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>
  </div>
  <aside class="fc2-panel" aria-labelledby="fc-summary-title" data-fc-summary>
@@ -67,7 +75,7 @@ function render(c) {
 
 function itemCard(item, c, selected) {
   const on = item.id === selected; const n = portions(item);
-  return `<button type="button" class="fc2-item" data-fc-item="${c.esc(item.id)}" aria-pressed="${on}" ${item.stock > 0 ? '' : 'disabled'}><img src="${c.esc(item.imageUrl || 'assets/food-illustrated.webp')}" alt=""><span class="fc2-item-name">${c.esc(item.name)}</span>${n ? `<span class="fc2-portion">≈ ${n} porsi</span>` : ''}<span class="fc2-item-foot"><strong>${c.money(item.price)}</strong><small>${item.stock > 0 ? 'Stok ' + item.stock : 'Stok habis'}</small></span><i aria-hidden="true">${on ? '✓' : '+'}</i></button>`;
+  return `<button type="button" class="fc2-item" data-fc-item="${c.esc(item.id)}" aria-pressed="${on}" ${item.stock > 0 ? '' : 'disabled'}><img src="${c.esc(item.imageUrl || 'assets/food-illustrated.webp')}" alt=""><span class="fc2-item-name">${c.esc(item.name)}</span>${n ? `<span class="fc2-portion">+${n} porsi</span>` : ''}<span class="fc2-item-foot"><strong>${c.money(item.price)}</strong><small>${item.stock > 0 ? 'Stok ' + item.stock : 'Stok habis'}</small></span><i aria-hidden="true">${on ? '✓' : '+'}</i></button>`;
 }
 
 const fmtDay = v => { const t = parseTime(v); return Number.isFinite(t) ? new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : ''; };
@@ -87,13 +95,16 @@ function ordersMarkup(c, list, dists = {}) {
   if (list === null) return '<p class="fc-loading" role="status">Memuat donasimu…</p>';
   if (!list.length) return `<div class="fc-plan-empty"><span>Belum ada donasi. Donasi pertamamu akan tampil di sini, lengkap dengan kabar penyalurannya.</span><button class="fc-outline" data-fc-jump="fc-choose">Pilih makanan</button></div>`;
   const ded = dedications(); const pets = window.PetaviyoPets?.list() || [];
-  return list.map(o => {
+  const got = list.filter(o => dists[o.id]?.submission?.evidence?.length).length;
+  return `<p class="fc3-book-count"><b>${got}</b> dari ${list.length} stiker terkumpul. Stiker terbuka saat foto penyaluran masuk.</p><div class="fc3-book">` + list.map(o => {
     const dist = dists[o.id]; const pet = pets.find(p => p.id === ded[o.id]);
     const payable = ['PENDING', 'REJECTED', 'VERIFYING', null].includes(o.paymentStatus) && o.status !== 'CANCELLED';
     const photos = dist?.submission?.evidence || [];
-    return `<article class="fc2-order"><header><div><h3>${c.esc(o.itemName)}</h3><p>${c.esc(o.orderNumber)} · ${c.money(o.totalAmount)}${pet ? ` · atas nama <b>${c.esc(pet.name)}</b>` : ''}</p></div>${payable ? `<button class="fc-outline" data-fc-open="${c.esc(o.id)}">${o.paymentStatus === 'VERIFYING' ? 'Lihat status' : 'Bayar'}</button>` : ''}</header>
+    const failed = o.paymentStatus === 'FAILED' || o.status === 'CANCELLED';
+    const sticker = photos.length ? `<img class="fc3-sticker" src="${c.esc(photos[0].imageUrl)}" alt="Stiker penyaluran ${c.esc(o.itemName)}">` : `<span class="fc3-sticker empty${failed ? ' fail' : ''}" aria-hidden="true">${failed ? '×' : '?'}</span>`;
+    return `<article class="fc2-order fc3-card${failed ? ' is-failed' : ''}">${sticker}<header><div><h3>${c.esc(o.itemName)}</h3><p>${c.esc(o.orderNumber)} · ${c.money(o.totalAmount)}${pet ? ` · atas nama <b>${c.esc(pet.name)}</b>` : ''}</p></div>${payable ? `<button class="fc-outline" data-fc-open="${c.esc(o.id)}">${o.paymentStatus === 'VERIFYING' ? 'Lihat status' : 'Bayar'}</button>` : ''}</header>
 ${timeline(o, dist)}${photos.length ? `<div class="fc2-photos" aria-label="Foto penyaluran">${photos.slice(0, 4).map(ph => `<img src="${c.esc(ph.imageUrl)}" alt="Foto penyaluran makanan" loading="lazy">`).join('')}</div>` : ''}</article>`;
-  }).join('');
+  }).join('') + '</div>';
 }
 
 function paymentMarkup(c, order, p) {
@@ -151,6 +162,7 @@ function mount(root, c, initial) {
     const meals = paid.reduce((n, o) => n + (portions({ name: o.itemName }) || 1) * (o.quantity || 1), 0);
     const delivered = Object.values(dists).filter(d => d?.submission).length;
     const set = (k, v) => { box.querySelector(`[data-impact="${k}"]`).textContent = v; };
+    const bb = $('[data-fc-bigbowl]'); if (bb) bb.innerHTML = bigBowl(member() && orders ? meals : 0);
     set('orders', member() && orders ? paid.length : '–'); set('meals', member() && orders ? '±' + meals : '–'); set('delivered', member() && orders ? delivered : '–');
   };
 
@@ -169,7 +181,7 @@ function mount(root, c, initial) {
   const choose = id => {
     const item = items.find(i => i.id === id); if (!item) return;
     selected = id; c.setPackage(id); paintItems();
-    $('[data-fc-bowl]').innerHTML = bowl(Math.min(60, Math.round(Number(item.price) / 5000)));
+    $('[data-fc-bowl]').innerHTML = bowl(Math.min(60, portions(item) || 5));
     $('#fc-summary-title').textContent = item.name;
     const n = portions(item); $('[data-fc-summary-copy]').textContent = n ? `≈ ${n} porsi untuk hewan jalanan.` : (item.description || 'Makanan untuk hewan jalanan.');
     setStep(1);

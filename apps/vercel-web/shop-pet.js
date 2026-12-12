@@ -105,18 +105,38 @@ function needs(pet, ctx, products) {
   else cards.push(['feed', `Berbagi atas nama ${pet.name}`, 'Satu porsi untuk hewan jalanan.', `<button data-route="feed">Buka FeedCare</button>`]);
   return `<div class="pv-needs" aria-label="Kebutuhan ${esc(pet.name)}">${cards.map(([k, t, s, cta, tone]) => `<article class="pv-need ${tone || ''}" data-need="${k}"><div><strong>${esc(t)}</strong><small>${s}</small></div>${cta}</article>`).join('')}</div>`;
 }
+// Perkiraan isi mangkuk dari pembelian makanan terakhir untuk hewan ini.
+function bowlState(pet, products) {
+  const lastFood = purchases().filter(x => x.petId === pet.id).map(x => ({ x, p: products.find(p => p.id === x.itemId) })).find(o => o.p && profile(o.p).food);
+  const por = lastFood && portion(lastFood.p, pet); if (!por) return null;
+  const total = por.days * lastFood.x.quantity;
+  const left = Math.max(0, total - Math.floor((Date.now() - new Date(lastFood.x.date + 'T12:00:00')) / 864e5));
+  return { left, pct: Math.round(100 * left / total), item: lastFood.p };
+}
+const BOWL = pct => `<svg viewBox="0 0 120 60" aria-hidden="true"><defs><clipPath id="pv-bowl-in"><path d="M8 14h104l-10 40H18z"/></clipPath></defs><path d="M8 14h104l-10 40H18z" fill="#fff8ea"/><rect clip-path="url(#pv-bowl-in)" x="0" y="${Math.round(54 - 40 * pct / 100)}" width="120" height="60" fill="#d99a5b"/>${pct > 8 ? Array.from({ length: 7 }, (_, i) => `<circle clip-path="url(#pv-bowl-in)" cx="${20 + i * 13}" cy="${Math.round(56 - 40 * pct / 100) + (i % 2) * 3}" r="5" fill="#b9783e"/>`).join('') : ''}<path d="M8 14h104l-10 40H18z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M4 14h112" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>`;
+function petCard(pet, products, cart) {
+  const P = Pets(); const list = P.list(); const b = bowlState(pet, products);
+  const tone = !b ? 'empty' : b.left <= 3 ? 'low' : b.left <= 7 ? 'mid' : 'ok';
+  return `<div class="pv-den-pet">
+<div class="pv-pet-switch" role="group" aria-label="Pilih hewan">${list.map(x => `<button data-pet-select="${esc(x.id)}" aria-pressed="${x.id === pet.id}" title="${esc(x.name)}">${P.avatar(x)}<span>${esc(x.name)}</span></button>`).join('')}<button class="pv-pet-add" data-pet-new aria-label="Tambah hewan"><span class="pv-avatar">+</span><span>Tambah</span></button></div>
+<div class="pv-den-face">${P.avatar(pet, 'xl')}</div>
+<strong class="pv-den-name">${esc(pet.name)}</strong><span class="pv-den-sum">${esc(P.summary(pet))}</span>
+<div class="pv-den-bowl ${tone}">${BOWL(b ? b.pct : 0)}<div><small>Mangkuk ${esc(pet.name)}</small><b>${b ? (b.left ? 'cukup ±' + b.left + ' hari' : 'sudah habis') : 'belum tercatat'}</b></div></div>
+${cart && cart.qty ? `<button class="pv-den-cart" data-cart>Keranjang ${esc(pet.name)} · ${cart.qty} barang · ${money(cart.total)}</button>` : ''}
+<button class="pv-den-edit" data-pet-edit="${esc(pet.id)}">Ubah profil</button></div>`;
+}
 function petBar(pet) {
   const P = Pets(); const list = P.list();
   return `<div class="pv-pet-bar"><div class="pv-pet-switch" role="group" aria-label="Pilih hewan">${list.map(x => `<button data-pet-select="${esc(x.id)}" aria-pressed="${x.id === pet.id}" title="${esc(x.name)}">${P.avatar(x)}<span>${esc(x.name)}</span></button>`).join('')}<button class="pv-pet-add" data-pet-new aria-label="Tambah hewan"><span class="pv-avatar">+</span><span>Tambah</span></button></div>
 <div class="pv-pet-summary"><small>Belanja untuk</small><strong>${esc(pet.name)}</strong><span>${esc(P.summary(pet))}</span></div><button class="secondary pv-pet-edit" data-pet-edit="${esc(pet.id)}">Ubah profil</button></div>`;
 }
-function top(ctx, products) {
+function top(ctx, products, cart) {
   const P = Pets(); if (!P) return '';
   const pet = P.active();
   if (!pet) return `<section class="pv-shop-top pv-onboard"><div><span class="pv-kicker">Viyo’s Marketplace</span><h1>Kenalkan sahabatmu dulu, yuk.</h1><p>Isi nama, jenis, dan usianya. Toko akan menandai produk yang cocok, menghitung porsi, dan memberi peringatan alergi.</p><div class="pv-onboard-actions"><button class="primary" data-pet-new>Tambah hewan</button><span>Butuh kurang dari 1 menit</span></div></div><img src="assets/hero-illustrated.webp" alt=""></section>`;
   const stage = stageWord(P.stage(pet));
-  return `<section class="pv-shop-top">${petBar(pet)}${needs(pet, ctx, products)}
-<div class="pv-pet-filter"><button class="pv-toggle" data-pet-only aria-pressed="${petOnly}"><span class="pv-switch" aria-hidden="true"></span>Hanya yang cocok untuk ${esc(pet.name)}</button><span class="pv-pet-tags"><span>${esc(pet.type)}</span>${stage ? `<span>${esc(stage)}</span>` : ''}${pet.allergies.length ? `<span class="warn">tanpa ${esc(pet.allergies.map(a => P.allergenLabel(a).toLowerCase()).join(', '))}</span>` : ''}</span></div></section>`;
+  return `<section class="pv-shop-top pv-den">${petCard(pet, products, cart)}<div class="pv-den-talk"><p class="pv-bubble">Hai, aku <b>${esc(pet.name)}</b>! Ini yang aku butuhkan minggu ini:</p>${needs(pet, ctx, products)}</div>
+</section><div class="pv-pet-filter"><button class="pv-toggle" data-pet-only aria-pressed="${petOnly}"><span class="pv-switch" aria-hidden="true"></span>Hanya yang cocok untuk ${esc(pet.name)}</button><span class="pv-pet-tags"><span>${esc(pet.type)}</span>${stage ? `<span>${esc(stage)}</span>` : ''}${pet.allergies.length ? `<span class="warn">tanpa ${esc(pet.allergies.map(a => P.allergenLabel(a).toLowerCase()).join(', '))}</span>` : ''}</span></div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-pet-only]'); if (!b) return;
@@ -134,6 +154,13 @@ function rails(products) {
   const seen = views().map(id => products.find(p => p.id === id)).filter(Boolean);
   if (seen.length) out.push(['Terakhir kamu lihat', seen]);
   return out.map(([t, list]) => `<section class="pv-rail"><h2>${esc(t)}</h2><div class="pv-rail-track">${list.slice(0, 10).map(miniCard).join('')}</div></section>`).join('');
+}
+const SHELVES = [['Makanan', 'Rak makan', 'food'], ['Mainan', 'Rak main', 'toy'], ['Perawatan', 'Rak mandi dan rawat', 'care'], ['Aksesori', 'Rak tidur dan aksesori', 'acc']];
+function shelves(list, card) {
+  const pet = Pets()?.active();
+  const known = SHELVES.map(([k]) => k);
+  const groups = [...SHELVES, ['__', 'Rak lainnya', 'misc']].map(([k, t, tone]) => [k, t, tone, list.filter(p => k === '__' ? !known.includes(p.category) : p.category === k)]).filter(g => g[3].length);
+  return `<div class="pv-shelves">${groups.map(([k, t, tone, items]) => `<section class="pv-shelf ${tone}" aria-label="${esc(t)}"><header><h3 class="pv-shelf-sign">${esc(t)}</h3><span>${pet && k === 'Makanan' ? 'Yang aman untuk ' + esc(pet.name) + ' di depan' : items.length + ' produk'}</span>${k !== '__' ? `<button class="text-button" data-category="${esc(k)}">Lihat semua</button>` : ''}</header><div class="pv-shelf-track">${items.map(card).join('')}</div><div class="pv-plank" aria-hidden="true"></div></section>`).join('')}</div>`;
 }
 function cartSummary(count, total) {
   const pet = Pets()?.active();
@@ -168,5 +195,5 @@ ${m.level === 'warn' ? `<p class="pv-allergy-alert" role="alert"><b>Mengandung $
 ${alt.length ? `<section class="pv-rail"><h2>${esc(altTitle)}</h2><div class="pv-rail-track">${alt.slice(0, 10).map(miniCard).join('')}</div></section>` : ''}`;
 }
 
-window.PetaviyoShop = { top, badge, filter, rails, cartSummary, productPage, match, portion, get petOnly() { return petOnly; } };
+window.PetaviyoShop = { top, shelves, badge, filter, rails, cartSummary, productPage, match, portion, get petOnly() { return petOnly; } };
 })();
