@@ -48,11 +48,20 @@ function render(c) {
   ];
   const pet = activePet();
   return `<div class="feedcare-page fc2">
-<section class="fc2-hero fc3-hero" aria-labelledby="fc2-title">
- <div class="fc2-hero-copy"><span class="fc2-kicker">FeedCare · dapur kota Petaviyo</span><h1 id="fc2-title">Isi mangkuk<br>kota hari ini.</h1><p>Pilih makanan untuk hewan jalanan, bayar lewat QRIS, lalu kumpulkan stiker dari foto penyalurannya.</p>
+<section class="fc2-hero fc3-hero" id="fc-about" aria-labelledby="fc2-title">
+ <div class="fc2-hero-copy"><span class="fc2-kicker">Viyo’s FeedCare</span><h1 id="fc2-title">Beli makanannya.<br>Bantu berikan.</h1><p><b>FeedCare</b> adalah program berbagi makanan dari Petaviyo. Kamu memilih makanan dari stok Petaviyo dan membayarnya lewat QRIS. Relawan dan mitra lalu menyalurkannya ke hewan jalanan, dan setiap penyaluran didokumentasikan supaya kamu bisa melihat sendiri ke mana makananmu pergi.</p>
+ <ul class="fc3-facts" aria-label="Yang perlu kamu tahu"><li>Stok resmi Petaviyo</li><li>Bayar lewat QRIS</li><li>Ada foto penyaluran</li></ul>
  <div class="fc2-hero-actions"><button class="fc-primary" data-fc-jump="fc-choose">Pilih makanan${c.icon('arrow')}</button><button class="fc-outline" data-fc-jump="fc-my-orders">Buku stikerku</button></div></div>
  <figure class="fc3-bigbowl" data-fc-bigbowl>${bigBowl(0)}</figure>
  <dl class="fc2-impact fc3-stations" data-fc-impact aria-label="Dampak donasimu"><div><dt>Donasimu</dt><dd data-impact="orders">–</dd></div><div><dt>Porsi dibagikan</dt><dd data-impact="meals">–</dd></div><div><dt>Sudah disalurkan</dt><dd data-impact="delivered">–</dd></div></dl>
+</section>
+<section class="fc3-flow" id="fc-flow" aria-labelledby="fc3-flow-title">
+ <div class="fc3-flow-head"><h2 id="fc3-flow-title">Dari pilihanmu ke mangkuk mereka</h2><p>Tiga tahap yang dilalui setiap donasi. Kamu bisa mengikuti semuanya dari halaman ini.</p></div>
+ <ol class="fc3-flow-steps">
+  <li><span class="fc3-flow-n">1</span><div><b>Paket dipilih</b><p>Kamu meninjau jumlah porsi dan totalnya.</p></div></li>
+  <li><span class="fc3-flow-n">2</span><div><b>Penyaluran disiapkan</b><p>Lokasi, jadwal, dan mitra akan ditampilkan saat program tersedia.</p></div></li>
+  <li><span class="fc3-flow-n">3</span><div><b>Kabar dibagikan</b><p>Dokumentasi penyaluran menjadi tempatmu mengikuti prosesnya.</p></div></li>
+ </ol>
 </section>
 <div class="fc2-layout">
  <div class="fc2-main">

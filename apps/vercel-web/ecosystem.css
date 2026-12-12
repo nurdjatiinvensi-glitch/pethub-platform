@@ -1,0 +1,85 @@
+/* Navbar ekosistem Viyo (eco-bar.js) + tata letak beranda ekosistem */
+.ecosystem-nav.eco-bar{--ink:#064e4b;display:block;overflow:visible;grid-template-columns:none;position:relative;z-index:40;padding:12px 0 10px;border-bottom:0;background:var(--pv-cream,#f8f5ec)}
+body[data-view=home] .ecosystem-nav.eco-bar,body[data-view=companion] .ecosystem-nav.eco-bar{display:none}
+body[data-view=feed] .ecosystem-nav.eco-bar{display:block;max-width:1376px;margin:0 auto;padding-inline:28px}
+.ecosystem-nav.eco-bar .eco-bar-row{display:flex;align-items:center;gap:14px;padding:8px 10px 8px 8px;background:#fff;border:3px solid var(--ink);border-radius:999px;box-shadow:4px 4px 0 var(--ink)}
+.ecosystem-nav.eco-bar svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ecosystem-nav.eco-bar .eco-launch{display:flex;align-items:center;gap:9px;flex:none;padding:9px 16px 9px 11px;border:2.5px solid var(--ink);border-radius:999px;background:#fff0b3;color:var(--ink);font:800 13px/1 Nunito,system-ui,sans-serif;cursor:pointer}
+.ecosystem-nav.eco-bar .eco-launch:hover,.ecosystem-nav.eco-bar.is-open .eco-launch{background:#f4b66d}
+.ecosystem-nav.eco-bar .eco-dots{display:grid;grid-template-columns:repeat(2,7px);gap:3px}
+.ecosystem-nav.eco-bar .eco-dots i{width:7px;height:7px;border-radius:2px;background:var(--ink);transition:transform .2s}
+.ecosystem-nav.eco-bar.is-open .eco-dots i:nth-child(1){transform:translate(5px,5px) rotate(45deg)}
+.ecosystem-nav.eco-bar.is-open .eco-dots i:nth-child(4){transform:translate(-5px,-5px) rotate(45deg)}
+.ecosystem-nav.eco-bar .eco-here{display:flex;align-items:center;gap:10px;flex:none;padding-right:14px;border-right:2px dashed #b9cfc9;color:var(--ink)}
+.ecosystem-nav.eco-bar .eco-here-ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--c);border:2.5px solid var(--ink)}
+.ecosystem-nav.eco-bar .eco-here small{display:block;font-size:11px;font-weight:800;color:#5c7472;line-height:1}
+.ecosystem-nav.eco-bar .eco-here strong{font:400 21px/1.05 'Lilita One',Nunito,sans-serif}
+.ecosystem-nav.eco-bar .eco-menu{display:flex;align-items:center;gap:4px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.ecosystem-nav.eco-bar .eco-menu button{flex:none;border:0;background:transparent;color:var(--ink);font:800 13.5px/1 Nunito,system-ui,sans-serif;padding:10px 13px;border-radius:999px;cursor:pointer}
+.ecosystem-nav.eco-bar .eco-menu button:hover{background:#eef6ef}
+.ecosystem-nav.eco-bar .eco-menu button.on{background:var(--ink);color:#fff}
+.ecosystem-nav.eco-bar .eco-count{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:4px;padding:0 5px;border-radius:999px;background:#f4b66d;color:var(--ink);font-size:11px}
+.ecosystem-nav.eco-bar .eco-soon{font-size:12px;font-weight:800;padding:6px 11px;border-radius:999px;border:2px dashed #9fb8b3;color:#5c7472}
+.ecosystem-nav.eco-bar .eco-quick{display:flex;gap:6px;flex:none}
+.ecosystem-nav.eco-bar .eco-quick button{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--c);border:2.5px solid var(--ink);color:var(--ink);cursor:pointer;transition:transform .15s}
+.ecosystem-nav.eco-bar .eco-quick button:hover{transform:translateY(-2px) rotate(-6deg)}
+.ecosystem-nav.eco-bar .eco-panel{margin-top:12px;padding:18px;background:#fffdf7;border:3px solid var(--ink);border-radius:28px;box-shadow:5px 5px 0 var(--ink);animation:eco-drop .22s cubic-bezier(.3,1.4,.5,1)}
+@keyframes eco-drop{from{opacity:0;transform:translateY(-8px)}}
+.ecosystem-nav.eco-bar .eco-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;color:var(--ink)}
+.ecosystem-nav.eco-bar .eco-panel-head strong{display:block;font:400 24px/1 'Lilita One',Nunito,sans-serif}
+.ecosystem-nav.eco-bar .eco-panel-head span{font-size:13px;font-weight:700;color:#5c7472}
+.ecosystem-nav.eco-bar .eco-map-link{flex:none;border:2.5px solid var(--ink);border-radius:999px;background:#cff5e3;color:var(--ink);font:800 13px/1 Nunito,system-ui,sans-serif;padding:9px 14px;cursor:pointer}
+.ecosystem-nav.eco-bar .eco-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.ecosystem-nav.eco-bar .eco-tile{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;text-align:left;padding:12px;background:var(--c);border:2.5px solid var(--ink);border-radius:20px;color:var(--ink);font:inherit;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.ecosystem-nav.eco-bar .eco-tile:hover,.ecosystem-nav.eco-bar .eco-tile:focus-visible{transform:translateY(-3px);box-shadow:3px 3px 0 var(--ink)}
+.ecosystem-nav.eco-bar .eco-tile.is-here{box-shadow:inset 0 0 0 3px #fff,3px 3px 0 var(--ink)}
+.ecosystem-nav.eco-bar .eco-tile-ico{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:#fff;border:2px solid var(--ink)}
+.ecosystem-nav.eco-bar .eco-tile b{display:block;font:400 16px/1.1 'Lilita One',Nunito,sans-serif}
+.ecosystem-nav.eco-bar .eco-tile small{display:block;margin-top:3px;font-size:11.5px;font-weight:700;line-height:1.3;color:#3f5e5b}
+.ecosystem-nav.eco-bar .eco-tile em{grid-column:1/-1;justify-self:start;font-style:normal;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#ffffffaa;color:#5c7472}
+.ecosystem-nav.eco-bar .eco-tile em.ok{background:#fff;color:#1c5a2c}
+.ecosystem-nav.eco-bar .eco-tile.is-here em{background:var(--ink);color:#fff}
+
+/* Sidebar hanya untuk Marketplace */
+body:not([data-view=shop]):not([data-view=favorites]) .workspace{display:block}
+body:not([data-view=shop]):not([data-view=favorites]) .sidebar{display:none}
+body[data-view=shop] .sidebar .workspace-nav,body[data-view=shop] .sidebar-title,body[data-view=shop] .sidebar-note,
+body[data-view=favorites] .sidebar .workspace-nav,body[data-view=favorites] .sidebar-title,body[data-view=favorites] .sidebar-note{display:none}
+body[data-view=shop] .workspace,body[data-view=favorites] .workspace{grid-template-columns:250px minmax(0,1fr)}
+body[data-view=shop] .sidebar,body[data-view=favorites] .sidebar{top:96px;max-height:calc(100vh - 110px);overflow:auto;scrollbar-width:thin}
+
+@media(max-width:1100px){
+ .ecosystem-nav.eco-bar .eco-quick{display:none}
+ .ecosystem-nav.eco-bar .eco-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body[data-view=shop] .workspace,body[data-view=favorites] .workspace{grid-template-columns:220px minmax(0,1fr)}
+}
+@media(max-width:760px){
+ .ecosystem-nav.eco-bar{padding:8px 0 6px;position:static}
+ body[data-view=feed] .ecosystem-nav.eco-bar{padding-inline:16px}
+ .ecosystem-nav.eco-bar .eco-bar-row{flex-wrap:wrap;border-radius:24px;gap:8px 10px;padding:8px}
+ .ecosystem-nav.eco-bar .eco-launch span:last-child{display:none}.ecosystem-nav.eco-bar .eco-launch{padding:10px}
+ .ecosystem-nav.eco-bar .eco-here{border-right:0;padding-right:0;flex:1}
+ .ecosystem-nav.eco-bar .eco-here strong{font-size:18px}
+ .ecosystem-nav.eco-bar .eco-menu{order:3;flex-basis:100%;border-top:2px dashed #b9cfc9;padding-top:6px}
+ .ecosystem-nav.eco-bar .eco-menu button{padding:8px 11px;font-size:13px}
+ .ecosystem-nav.eco-bar .eco-panel{padding:14px;border-radius:22px}
+ .ecosystem-nav.eco-bar .eco-panel-head{flex-direction:column;align-items:flex-start}
+ .ecosystem-nav.eco-bar .eco-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .ecosystem-nav.eco-bar .eco-tile{grid-template-columns:1fr;gap:6px;padding:10px}
+ .ecosystem-nav.eco-bar .eco-tile small{display:none}
+ body[data-view=shop] .workspace,body[data-view=favorites] .workspace{display:block}
+}
+@media (prefers-reduced-motion:reduce){.ecosystem-nav.eco-bar .eco-panel{animation:none}.ecosystem-nav.eco-bar .eco-dots i{transition:none}}
+/* tombol di navbar tidak mewarisi tata letak ikon-bertumpuk dari market.css */
+.ecosystem-nav.eco-bar button{min-height:0;flex-direction:row;justify-content:center;align-items:center}
+.ecosystem-nav.eco-bar .eco-menu{align-items:center}
+.ecosystem-nav.eco-bar .eco-quick button{padding:0;flex:none}
+.ecosystem-nav.eco-bar .eco-map-link{align-self:flex-start}
+/* beranda ekosistem: navbar sudah jadi navigasi, jadi tombol Kembali tidak perlu */
+body[data-view=shop] .page-return,body[data-view=feed] .page-return{display:none}
+/* menu berikon (revisi): ikon + label, aktif = pill hijau dengan aksen oranye */
+.ecosystem-nav.eco-bar .eco-menu button{display:inline-flex;gap:7px;padding:9px 14px 9px 11px}
+.ecosystem-nav.eco-bar .eco-menu button svg{width:19px;height:19px;flex:none}
+.ecosystem-nav.eco-bar .eco-menu button.on svg{color:#ffb35c}
+.ecosystem-nav.eco-bar .eco-quick{display:none}
+@media(max-width:760px){.ecosystem-nav.eco-bar .eco-menu button{flex-direction:column;gap:3px;padding:7px 10px;font-size:11.5px;border-radius:14px}.ecosystem-nav.eco-bar .eco-menu{justify-content:space-between}}

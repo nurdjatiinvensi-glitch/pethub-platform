@@ -101,26 +101,29 @@ const art = {
 /* ---------- data ekosistem (nomor = nomor di sketsa) ---------- */
 const ECO = [
   { n: 1, id: 'shop', label: 'Marketplace', ok: 1, line: 'Belanja kebutuhan harian sahabatmu.', items: ['Makanan dan camilan', 'Mainan dan aksesori', 'Perawatan harian'] },
-  { n: 2, id: 'vet', label: 'Klinik Hewan', line: 'Cari klinik dan layanan kesehatan hewan.', items: ['Pemeriksaan rutin', 'Vaksinasi', 'Konsultasi dokter'] },
+  { n: 2, id: 'vet', label: 'Veterinary', line: 'Cari klinik dan layanan kesehatan hewan.', items: ['Pemeriksaan rutin', 'Vaksinasi', 'Konsultasi dokter'] },
   { n: 3, id: 'groom', label: 'Grooming', line: 'Mandi dan rapikan bulu sahabatmu.', items: ['Mandi dan keramas', 'Potong dan rapikan bulu', 'Perawatan kuku'] },
-  { n: 4, id: 'hotel', label: 'Pet Hotel', line: 'Titipkan hewanmu saat kamu bepergian.', items: ['Penitipan harian', 'Menginap', 'Kabar harian'] },
-  { n: 5, id: 'adopt', label: 'Adopsi', line: 'Temukan hewan yang sedang mencari rumah.', items: ['Profil hewan', 'Pengajuan adopsi', 'Panduan sebelum adopsi'] },
-  { n: 6, id: 'community', label: 'Komunitas', line: 'Berbagi cerita dengan sesama pemilik hewan.', items: ['Ruang cerita', 'Tanya jawab', 'Cari teman jalan'] },
+  { n: 4, id: 'hotel', label: 'Hotel', line: 'Titipkan hewanmu saat kamu bepergian.', items: ['Penitipan harian', 'Menginap', 'Kabar harian'] },
+  { n: 5, id: 'adopt', label: 'Adoption', line: 'Temukan hewan yang sedang mencari rumah.', items: ['Profil hewan', 'Pengajuan adopsi', 'Panduan sebelum adopsi'] },
+  { n: 6, id: 'community', label: 'Community', line: 'Berbagi cerita dengan sesama pemilik hewan.', items: ['Ruang cerita', 'Tanya jawab', 'Cari teman jalan'] },
   { n: 7, id: 'feed', label: 'FeedCare', ok: 1, line: 'Beli makanan untuk hewan terlantar.', items: ['Pilih paket porsi', 'Bantu berikan', 'Ikuti penyalurannya'] },
-  { n: 8, id: 'event', label: 'Event', line: 'Agenda kumpul dan kegiatan seru.', items: ['Jadwal acara', 'Pendaftaran', 'Pengingat acara'] },
-  { n: 9, id: 'passport', label: 'Pet Passport', ok: 1, line: 'Profil dan jadwal perawatan sahabatmu.', items: ['Profil hewan', 'Pengingat perawatan', 'Riwayat perawatan'] },
+  { n: 8, id: 'event', label: 'Events', line: 'Agenda kumpul dan kegiatan seru.', items: ['Jadwal acara', 'Pendaftaran', 'Pengingat acara'] },
+  { n: 9, id: 'passport', label: 'Passport', ok: 1, line: 'Profil dan jadwal perawatan sahabatmu.', items: ['Profil hewan', 'Pengingat perawatan', 'Riwayat perawatan'] },
   { n: 10, id: 'ai', label: 'AI Assistant', ok: 1, line: 'Ceritakan kebutuhanmu, anjing kami tunjukkan jalannya.', items: ['Tanya apa saja', 'Cari tempat yang pas', 'Bantu atur jadwal'] }
 ];
 const TILE = ['#ffe3c1', '#ddebcf', '#fff1b8', '#cfeaf0', '#ffd2b8'];
 
 /* ---------- dekorasi peta ---------- */
 const T = (x, y, s = 1) => `transform="translate(${x} ${y}) scale(${s})"`;
-const tree = (x, y, s = 1) => `<g class="o" ${T(x, y, s)}><rect x="-3.5" y="2" width="7" height="14" rx="2" fill="#b9783e"/><circle cx="0" cy="-8" r="17" fill="#0a7a75"/><circle cx="-6" cy="-13" r="5" fill="#3fa39c" stroke="none"/></g>`;
-const pine = (x, y, s = 1) => `<g class="o" ${T(x, y, s)}><rect x="-3" y="8" width="6" height="10" fill="#b9783e"/><path d="M0-34L15-8H-15z" fill="#0a7a75"/><path d="M0-18L19 12H-19z" fill="#0a7a75"/></g>`;
-const hill = (x, y, s = 1, c = '#a9d48f') => `<g class="o" ${T(x, y, s)}><path d="M-70 0Q-48-58 0-58T70 0z" fill="${c}"/><path d="M-34-20Q-14-34 8-32" fill="none" stroke-width="2.2" opacity=".45"/></g>`;
-const bush = (x, y) => `<g class="o" ${T(x, y)}><circle cx="-8" cy="0" r="8" fill="#3fa39c"/><circle cx="6" cy="-3" r="10" fill="#3fa39c"/></g>`;
+const tree = (x, y, s = 1) => `<g class="o" ${T(x, y, s)}><rect x="-3.5" y="2" width="7" height="14" rx="2" fill="#a0612b"/><circle cx="0" cy="-8" r="17" fill="#2fb35a"/><circle cx="-6" cy="-13" r="5.5" fill="#9ee86a" stroke="none"/></g>`;
+const pine = (x, y, s = 1) => `<g class="o" ${T(x, y, s)}><rect x="-3" y="8" width="6" height="10" fill="#a0612b"/><path d="M0-34L15-8H-15z" fill="#1fa463"/><path d="M0-18L19 12H-19z" fill="#1fa463"/><path d="M-4-24L0-30" fill="none" stroke="#9ee86a" stroke-width="2.5"/></g>`;
+const hill = (x, y, s = 1, c = '#7fd65b') => `<g class="o" ${T(x, y, s)}><path d="M-70 0Q-48-58 0-58T70 0z" fill="${c}"/><path d="M-34-20Q-14-34 8-32" fill="none" stroke-width="2.2" opacity=".45"/></g>`;
+// Gunung bersalju: badan hijau/biru cerah, batu cokelat, puncak putih.
+const mountain = (x, y, s = 1, c = '#5fc4ff') => `<g class="o" ${T(x, y, s)}><path d="M-78 0L-30-70L-8-42L22-92L80 0z" fill="${c}"/><path d="M-30-70L-41-53L-33-49L-26-56L-19-50L-15-52z" fill="#fff"/><path d="M22-92L8-70L17-65L24-73L33-64L39-68z" fill="#fff"/><path d="M-8-42L4-22M40-40L50-18" fill="none" stroke-width="2.4" opacity=".55"/></g>`;
+const palmIsle = (x, y, s = 1) => `<g ${T(x, y, s)}><ellipse cx="0" cy="8" rx="38" ry="11" fill="#ffe08a" stroke="#064e4b" stroke-width="3"/><ellipse cx="-4" cy="5" rx="24" ry="6" fill="#9ee86a"/><g class="o"><path d="M2 6C2-10 6-22 14-32" fill="none" stroke="#a0612b" stroke-width="5"/><path d="M14-32C2-40-10-36-16-28C-4-32 6-30 14-32zM14-32C24-42 36-38 40-30C30-34 22-32 14-32zM14-32C12-46 20-52 28-52C22-46 18-40 14-32z" fill="#2fb35a"/></g><circle cx="10" cy="-30" r="3" fill="#a0612b"/></g>`;
+const bush = (x, y) => `<g class="o" ${T(x, y)}><circle cx="-8" cy="0" r="8" fill="#4fcf6e"/><circle cx="6" cy="-3" r="10" fill="#4fcf6e"/><circle cx="4" cy="-7" r="2.6" fill="#ff5d8f" stroke="none"/></g>`;
 const flower = (x, y, c) => `<g ${T(x, y)}><circle r="3.6" fill="${c}" stroke="#064e4b" stroke-width="1.5"/><circle r="1.2" fill="#f8f5ec"/></g>`;
-const waves = (x, y) => `<path d="M${x} ${y}q7-7 14 0t14 0t14 0M${x + 14} ${y + 12}q7-7 14 0t14 0" fill="none" stroke="#f8f5ec" stroke-width="3" stroke-linecap="round" opacity=".75"/>`;
+const waves = (x, y) => `<path d="M${x} ${y}q7-7 14 0t14 0t14 0M${x + 14} ${y + 12}q7-7 14 0t14 0" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".85"/>`;
 const LAND = 'M76 22C168 -7 277 14 378 7C470 -4 588 18 689 6C798 -4 907 22 974 43C1033 65 1037 144 1021 216C1008 274 1042 324 1012 389C991 446 924 479 840 475C739 486 638 468 538 481C437 493 336 472 235 479C134 486 34 461 8 389C-13 324 25 274 4 209C-13 144 8 79 76 22Z';
 const LAND_M = 'M60 13C140 3 260 9 340 14C385 25 395 57 388 101C380 151 396 208 386 271C378 328 398 384 388 441C380 498 392 536 350 554C270 566 140 561 60 554C15 542 10 498 14 441C20 384 4 328 12 271C20 208 6 151 14 101C20 57 10 25 60 13Z';
 const BASE_D = { shop: [465, 148], vet: [660, 180], groom: [820, 180], hotel: [930, 330], adopt: [725, 420], community: [500, 455], feed: [272, 415], event: [110, 372], passport: [120, 195], ai: [300, 190] };
@@ -160,52 +163,52 @@ const EDGES_M = [
   ['JLD', 'feed', 'M132 384C115 395 100 408 82 422'],
   ['P', 'community', 'M200 285C198 360 204 440 200 506']
 ];
-const boat = (x, y, s) => `<g class="o" transform="translate(${x} ${y}) scale(${s})"><path d="M0 16h34l-6 9H6z" fill="#f4b66d"/><path d="M17 14V-14L33 12z" fill="#f8f5ec"/><path d="M15 10V-8L3 10z" fill="#ffd45e"/></g>`;
-const sandGrass = (d, cx, cy, k) => `<path d="${d}" fill="#f3dfae" stroke="#064e4b" stroke-width="3.5" stroke-linejoin="round"/><path d="${d}" fill="#cfe8b6" transform="translate(${cx} ${cy}) scale(${k}) translate(${-cx} ${-cy})"/>`;
+const boat = (x, y, s) => `<g class="o" transform="translate(${x} ${y}) scale(${s})"><path d="M0 16h34l-6 9H6z" fill="#ff9f43"/><path d="M17 14V-14L33 12z" fill="#fff"/><path d="M15 10V-8L3 10z" fill="#ffd23f"/></g>`;
+const sandGrass = (d, cx, cy, k) => `<path d="${d}" fill="#ffe08a" stroke="#064e4b" stroke-width="3.5" stroke-linejoin="round"/><path d="${d}" fill="#a6e57a" transform="translate(${cx} ${cy}) scale(${k}) translate(${-cx} ${-cy})"/>`;
 const decorDesk = () => {
-  const fl = [[150, 250, '#f4856b'], [168, 258, '#ffd54e'], [560, 215, '#f4856b'], [580, 225, '#f8f5ec'], [790, 300, '#ffd45e'], [300, 350, '#f8f5ec'], [640, 420, '#f4856b'], [660, 430, '#ffd45e'], [410, 200, '#ffd45e'], [880, 140, '#f8f5ec']];
-  return `${waves(-16, 40)}${waves(-16, 250)}${waves(1034, 120)}${waves(1036, 300)}${waves(420, 506)}${waves(120, 500)}${waves(300, -6)}${waves(760, -8)}
-    ${boat(992, 452, .8)}
+  // Dekorasi hanya di ruang kosong antar-bangunan supaya peta lega dan label terbaca.
+  const fl = [[150, 250, '#ff5d8f'], [164, 258, '#ffd23f'], [572, 218, '#ff9f43'], [790, 300, '#ff5d8f'], [804, 292, '#ffd23f'], [640, 430, '#ff9f43'], [410, 205, '#ff5d8f'], [960, 440, '#ffd23f'], [975, 452, '#ff5d8f']];
+  return `${waves(-50, 90)}${waves(-52, 400)}${waves(1050, 330)}${waves(380, 512)}${waves(140, 520)}${waves(700, 520)}${waves(250, -22)}${waves(700, -24)}
+    ${palmIsle(-26, 250, .8)}${palmIsle(1078, 120, .75)}${palmIsle(1060, 470, .6)}${boat(-50, 470, .75)}${boat(880, 505, .65)}
     ${sandGrass(LAND, 500, 250, .955)}
-    ${hill(48, 58, .7)}${hill(985, 70, .8, '#9fd8cf')}${hill(590, 52, .6)}${hill(330, 44, .55, '#9fd8cf')}${hill(930, 440, .55)}
-    ${pine(212, 118, .7)}${pine(192, 134, .5)}${pine(905, 98, .7)}${pine(925, 118, .5)}${pine(1012, 250, .7)}${pine(1004, 292, .5)}${pine(36, 300, .7)}${pine(40, 440, .8)}${pine(70, 462, .6)}${pine(162, 468, .7)}${pine(610, 470, .65)}${pine(850, 452, .7)}${pine(800, 470, .5)}
-    ${tree(565, 130, .7)}${tree(395, 405, .6)}${tree(560, 385, .65)}${tree(215, 330, .7)}${tree(880, 415, .8)}
-    ${bush(395, 238)}${bush(838, 248)}${bush(95, 262)}
+    ${mountain(950, 112, 1, '#5fc4ff')}${mountain(1000, 120, .62, '#7fd65b')}${mountain(36, 104, .62, '#7fd65b')}${mountain(212, 92, .55, '#5fc4ff')}${hill(566, 64, .42, '#7fd65b')}
+    ${pine(36, 330, .6)}${pine(52, 352, .45)}${pine(34, 455, .7)}${pine(58, 470, .5)}${pine(188, 462, .62)}${pine(208, 476, .45)}${pine(860, 455, .6)}${pine(884, 470, .45)}${pine(1000, 300, .55)}
+    ${tree(400, 98, .55)}${tree(565, 118, .5)}${tree(410, 470, .5)}${tree(610, 470, .55)}${tree(990, 450, .6)}
+    ${bush(395, 238)}${bush(838, 252)}${bush(95, 262)}
     ${fl.map(f => flower(...f)).join('')}
-    <g class="o"><path d="M340 440C336 428 362 422 388 427C412 432 416 452 392 458C366 464 342 456 340 440Z" fill="#9fd4e6"/><path d="M356 441q6-5 12 0t12 0" fill="none" stroke="#f8f5ec" stroke-width="2.5"/></g>`;
+    <g class="o"><path d="M332 442C328 428 356 420 384 425C410 430 414 452 388 459C360 466 334 458 332 442Z" fill="#4cc3ff"/><path d="M348 441q6-5 12 0t12 0" fill="none" stroke="#fff" stroke-width="2.5"/></g>`;
 };
 const parkDesk = () => `
-    <g class="o"><path d="M440 262C434 238 462 222 500 222C540 222 566 240 562 268C558 296 536 316 500 316C462 316 436 294 440 262Z" fill="#bfeae6"/><ellipse cx="500" cy="270" rx="38" ry="20" fill="#f3dfae" stroke-dasharray="2 8"/></g>
-    ${tree(452, 232, .5)}${tree(548, 230, .5)}${tree(452, 306, .45)}${tree(548, 306, .45)}
-    <g class="o" transform="translate(545 294)"><ellipse cx="0" cy="4" rx="12" ry="5" fill="#9fd4e6"/><path d="M0 4V-8M-6-3q6-7 12 0" fill="none"/></g>`;
+    <g class="o"><path d="M440 262C434 238 462 222 500 222C540 222 566 240 562 268C558 296 536 316 500 316C462 316 436 294 440 262Z" fill="#7fe0d6"/><ellipse cx="500" cy="270" rx="38" ry="20" fill="#ffe08a" stroke-dasharray="2 8"/></g>
+    ${tree(452, 232, .45)}${tree(548, 230, .45)}
+    <g class="o" transform="translate(545 294)"><ellipse cx="0" cy="4" rx="12" ry="5" fill="#4cc3ff"/><path d="M0 4V-8M-6-3q6-7 12 0" fill="none"/></g>`;
 const decorMob = () => {
-  const fl = [[40, 175, '#f4856b'], [362, 170, '#ffd45e'], [150, 190, '#f8f5ec'], [250, 380, '#f4856b'], [36, 390, '#ffd45e'], [364, 395, '#f8f5ec'], [150, 395, '#f4856b'], [175, 160, '#f8f5ec']];
-  return `${waves(8, 4)}${boat(348, -4, .6)}
+  const fl = [[40, 175, '#ff5d8f'], [362, 170, '#ffd23f'], [250, 380, '#ff9f43'], [36, 390, '#ffd23f'], [364, 395, '#ff5d8f'], [150, 395, '#ff9f43']];
+  return `${waves(-14, 300)}${waves(372, 200)}${waves(150, 566)}${boat(354, 560, .5)}${palmIsle(-6, 560, .5)}${palmIsle(402, 40, .45)}
     ${sandGrass(LAND_M, 200, 285, .95)}
-    ${hill(36, 40, .5)}${hill(336, 38, .5, '#9fd8cf')}
-    ${pine(130, 52, .55)}${pine(270, 52, .55)}${pine(120, 72, .45)}${pine(280, 72, .45)}
-    ${tree(160, 160, .45)}${tree(242, 160, .45)}${tree(160, 408, .45)}${tree(242, 408, .45)}${tree(28, 270, .5)}${tree(374, 270, .5)}
-    ${pine(40, 500, .6)}${pine(130, 540, .5)}${pine(268, 540, .5)}${pine(360, 500, .55)}${pine(150, 520, .45)}
-    ${bush(168, 458)}${bush(236, 458)}${bush(28, 380)}${bush(376, 360)}
+    ${mountain(200, 52, .5, '#5fc4ff')}${mountain(36, 56, .38, '#7fd65b')}${mountain(364, 56, .38, '#7fd65b')}
+    ${tree(160, 165, .4)}${tree(242, 165, .4)}${tree(28, 272, .45)}${tree(374, 272, .45)}
+    ${pine(40, 505, .55)}${pine(360, 505, .55)}${pine(130, 540, .45)}${pine(270, 540, .45)}
+    ${bush(168, 458)}${bush(236, 458)}
     ${fl.map(f => flower(...f)).join('')}
-    <g class="o"><path d="M52 512C48 500 70 494 92 498C114 502 118 520 98 526C76 532 54 526 52 512Z" fill="#9fd4e6"/><path d="M68 512q6-5 12 0t12 0" fill="none" stroke="#f8f5ec" stroke-width="2.5"/></g>`;
+    <g class="o"><path d="M52 512C48 500 70 494 92 498C114 502 118 520 98 526C76 532 54 526 52 512Z" fill="#4cc3ff"/><path d="M68 512q6-5 12 0t12 0" fill="none" stroke="#fff" stroke-width="2.5"/></g>`;
 };
 
 const parkMob = () => `
-    <g class="o"><path d="M142 280C138 252 165 232 200 232C238 232 262 252 258 285C254 318 232 338 200 338C168 338 142 312 142 280Z" fill="#bfeae6"/><ellipse cx="200" cy="285" rx="28" ry="20" fill="#f3dfae" stroke-dasharray="2 8"/></g>
-    ${tree(156, 250, .42)}${tree(244, 250, .42)}${tree(158, 322, .38)}${tree(242, 322, .38)}`;
+    <g class="o"><path d="M142 280C138 252 165 232 200 232C238 232 262 252 258 285C254 318 232 338 200 338C168 338 142 312 142 280Z" fill="#7fe0d6"/><ellipse cx="200" cy="285" rx="28" ry="20" fill="#ffe08a" stroke-dasharray="2 8"/></g>
+    ${tree(156, 250, .38)}${tree(244, 250, .38)}`;
 
 const LAYOUTS = {
-  desk: { W: 1100, H: 545, OX: 24, OY: 14, bw: 118, dw: 52, fs: 14, pawS: .72, gap: 24, skipP: 64, rib: 18, speed: 90, park: [500, 268], base: BASE_D, nodes: { P: [500, 268], JL1: [312, 272], JL2: [200, 266], JR: [640, 252] }, edges: EDGES_D, label: [560, 326], decor: decorDesk, top: parkDesk },
-  mob: { mobile: true, W: 400, H: 570, OX: 0, OY: 0, bw: 82, dw: 46, fs: 13, pawS: .56, gap: 20, skipP: 56, rib: 12, speed: 55, park: [200, 285], base: BASE_M, nodes: { P: [200, 285], JR1: [266, 285], JRU: [270, 232], JRU2: [272, 150], JRD: [268, 384], JL1: [134, 285], JLU: [130, 232], JLU2: [128, 150], JLD: [132, 384] }, edges: EDGES_M, label: [200, 346], decor: decorMob, top: parkMob }
+  desk: { W: 1180, H: 590, OX: 64, OY: 34, bw: 118, dw: 52, fs: 14, pawS: .72, gap: 24, skipP: 64, rib: 18, speed: 90, park: [500, 268], base: BASE_D, nodes: { P: [500, 268], JL1: [312, 272], JL2: [200, 266], JR: [640, 252] }, edges: EDGES_D, label: [560, 326], decor: decorDesk, top: parkDesk },
+  mob: { mobile: true, W: 430, H: 600, OX: 15, OY: 14, bw: 82, dw: 46, fs: 13, pawS: .56, gap: 20, skipP: 56, rib: 12, speed: 55, park: [200, 285], base: BASE_M, nodes: { P: [200, 285], JR1: [266, 285], JRU: [270, 232], JRU2: [272, 150], JRD: [268, 384], JL1: [134, 285], JLU: [130, 232], JLU2: [128, 150], JLD: [132, 384] }, edges: EDGES_M, label: [200, 346], decor: decorMob, top: parkMob }
 };
 const lastXY = d => { const n = d.match(/-?\d+(?:\.\d+)?/g).map(Number); return [n[n.length - 2], n[n.length - 1]]; };
 
 const mapSVG = L => `<svg viewBox="0 0 ${L.W} ${L.H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
   <defs><symbol id="pm-paw" viewBox="-14 -16 28 30" overflow="visible"><g><ellipse cx="0" cy="4" rx="7" ry="6"/><circle cx="-9" cy="-4" r="3.2"/><circle cx="-3.5" cy="-9" r="3.2"/><circle cx="3.5" cy="-9" r="3.2"/><circle cx="9" cy="-4" r="3.2"/></g></symbol></defs>
-  <rect width="${L.W}" height="${L.H}" fill="#bfe6f0"/>
+  <rect width="${L.W}" height="${L.H}" fill="#52c7ee"/>
   <g transform="translate(${L.OX} ${L.OY})">${L.decor()}
-    <g class="pm-edges">${L.edges.map((e, i) => `<g class="pm-trail" data-e="${i}"><path class="pm-edge" d="${e[2]}" fill="none" stroke="none"/></g>`).join('')}</g>${L.top()}
+    <g class="pm-roads">${L.edges.map(e => `<path d="${e[2]}"/>`).join('')}</g><g class="pm-edges">${L.edges.map((e, i) => `<g class="pm-trail" data-e="${i}"><path class="pm-edge" d="${e[2]}" fill="none" stroke="none"/></g>`).join('')}</g>${L.top()}
   </g></svg>`;
 
 /* ---------- avatar anjing ---------- */
