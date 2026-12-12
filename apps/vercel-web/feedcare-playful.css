@@ -146,3 +146,6 @@
 .hvf-step input::-webkit-inner-spin-button,.hvf-step input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .hvf-custom small{grid-column:1/-1;font-size:11.5px;font-weight:700;color:#0a7a75;min-height:14px;max-width:200px}
 @media(max-width:760px){.hvf-picker{grid-template-columns:1fr}.hvf-custom{grid-column:1;grid-row:auto;grid-template-columns:auto auto 1fr}}
+
+/* HP: blok FeedCare tidak melebar melewati layar */
+@media(max-width:760px){.fc2-main{min-width:0;grid-template-columns:minmax(0,1fr)}.fc2-main>.fc2-block{min-width:0;max-width:100%}}
