@@ -4,14 +4,14 @@
 // Backend: marketplace/shipping-options, marketplace/checkout, marketplace/orders/mine,
 // marketplace/orders/:id/payment (GET/PATCH), PATCH .../payment/proof {proofUrl}, POST .../cancel,
 // marketplace/products/:id/reviews (GET/POST). Semua kecuali ulasan GET butuh sesi member.
-// Pembayaran di frontend ini hanya QRIS PetHub.id; transfer bank dari backend masih simulasi.
+// Pembayaran di frontend ini hanya QRIS PETHUB ID SHOP; transfer bank dari backend masih simulasi.
 const api = (path, options) => window.PetHubAPI.request(path, options);
 const PAYMENT_WINDOW_MS = 10 * 60 * 1000;
 const enc = encodeURIComponent;
 const ORDER_STATUS = { PENDING_PAYMENT: 'Menunggu pembayaran', PAID: 'Lunas', CANCELLED: 'Dibatalkan' };
 const PAY_STATUS = {
   PENDING: ['Menunggu pembayaran', 'Bayar lewat QRIS lalu kirim bukti sebelum waktu habis.'],
-  VERIFYING: ['Menunggu verifikasi', 'Bukti sudah diterima. Tim PetHub sedang memeriksanya.'],
+  VERIFYING: ['Menunggu verifikasi', 'Bukti sudah diterima. Tim Petaviyo sedang memeriksanya.'],
   PAID: ['Pembayaran terverifikasi', 'Terima kasih! Pesananmu sedang disiapkan.'],
   REJECTED: ['Bukti ditolak', 'Periksa alasannya lalu kirim ulang bukti sebelum waktu habis.'],
   FAILED: ['Waktu pembayaran habis', 'Pesanan dibatalkan dan stok dikembalikan.'],
@@ -67,7 +67,7 @@ async function start(c) {
   ${field('postalCode', 'Kode pos', 'inputmode="numeric" maxlength="10" autocomplete="postal-code"')}
  </fieldset>
  <fieldset><legend>Kurir</legend>${couriers.map((k, i) => `<label class="checkout-courier"><input type="radio" name="courierCode" value="${c.esc(k.code)}" data-fee="${Number(k.fee)}" ${i === 0 ? 'checked' : ''}><span>${c.esc(k.name)} <small>${c.esc(k.estimate)}</small></span><b>${c.money(k.fee)}</b></label>`).join('')}<small class="checkout-note">Tarif kirim masih tarif tetap; pelacakan kurir belum tersedia.</small></fieldset>
- <fieldset><legend>Pembayaran</legend><label class="checkout-courier"><input type="radio" name="pay" checked><span>QRIS PetHub.id <small>Unggah bukti, diverifikasi admin</small></span></label></fieldset>
+ <fieldset><legend>Pembayaran</legend><label class="checkout-courier"><input type="radio" name="pay" checked><span>QRIS PETHUB ID SHOP <small>Unggah bukti, diverifikasi admin</small></span></label></fieldset>
  <div class="checkout-total"><span>Subtotal</span><b>${c.money(subtotal)}</b><span>Ongkos kirim</span><b data-co-fee></b><span>Total</span><strong data-co-total></strong></div>
  <p class="checkout-error" role="alert" data-co-error hidden></p>
  <button class="primary" type="submit">Buat pesanan</button>
@@ -88,6 +88,7 @@ async function start(c) {
       await api(`marketplace/orders/${enc(order.id)}/payment`, { method: 'PATCH', body: { method: 'QRIS' } });
       d.close();
       document.dispatchEvent(new CustomEvent('pethub:cart-changed'));
+      document.dispatchEvent(new CustomEvent('pethub:order-created', { detail: { orderId: order.id, items: lines.map(l => ({ itemId: l.itemId, quantity: l.quantity })) } }));
       focusOrderId = order.id;
       toast('Pesanan ' + order.orderNumber + ' dibuat. Selesaikan pembayaran QRIS.');
       if (location.hash === '#orders') document.dispatchEvent(new CustomEvent('pethub:orders-refresh')); else location.hash = 'orders';
@@ -110,7 +111,7 @@ function paymentPanel(c, order) {
  ${p.status === 'REJECTED' && p.rejectionReason ? `<p class="fc-reject-reason"><b>Alasan:</b> ${c.esc(p.rejectionReason)}</p>` : ''}
  ${open ? `<p class="fc-countdown">Sisa waktu <strong data-co-countdown="${deadlineOf(p)}" data-order="${c.esc(order.id)}">${clock(deadlineOf(p) - Date.now())}</strong></p>` : ''}
  ${open && !qris ? `<button class="primary" data-co-qris="${c.esc(order.id)}">Bayar dengan QRIS</button>` : ''}
- ${open && qris ? `<div class="order-pay-grid"><figure class="fc-qris"><img src="assets/qris-pethub.id.jpeg" alt="QRIS resmi PetHub.id" width="480" height="480"><figcaption>Pindai lalu bayar persis <b>${c.money(order.totalAmount)}</b>. QRIS tidak mengonfirmasi otomatis; pesanan lunas setelah diverifikasi admin.</figcaption></figure>
+ ${open && qris ? `<div class="order-pay-grid"><figure class="fc-qris"><img src="assets/qris-pethub.id.jpeg" alt="QRIS resmi PETHUB ID SHOP" width="480" height="480"><figcaption>Pindai lalu bayar persis <b>${c.money(order.totalAmount)}</b>. QRIS tidak mengonfirmasi otomatis; pesanan lunas setelah diverifikasi admin.</figcaption></figure>
   <form class="fc-proof-form" data-co-proof="${c.esc(order.id)}"><label for="co-proof-${c.esc(order.id)}">Bukti pembayaran (JPG, PNG, atau WebP)</label><input id="co-proof-${c.esc(order.id)}" name="proof" type="file" accept="image/jpeg,image/png,image/webp" required><button class="fc-primary" type="submit">Kirim bukti</button><p class="fc-save-result" role="alert" data-co-proof-error hidden></p></form></div>` : ''}
  ${p.status === 'VERIFYING' ? '<p class="fc-preview-note">Status diperbarui otomatis setiap 20 detik.</p>' : ''}
  ${open ? `<button class="text-button" data-co-cancel="${c.esc(order.id)}">Batalkan pesanan</button>` : ''}
@@ -139,7 +140,7 @@ function mount(root, c) {
   const box = root.querySelector('[data-orders-root]');
   let orders = [];
   const paint = () => {
-    if (!window.PetHubMember?.current()) { box.innerHTML = `<div class="empty-state"><h2>Masuk untuk melihat pesanan.</h2><p>Pesanan marketplace tersimpan di akun PetHub-mu.</p><button class="primary" data-member-open="login">Masuk</button></div>`; return; }
+    if (!window.PetHubMember?.current()) { box.innerHTML = `<div class="empty-state"><h2>Masuk untuk melihat pesanan.</h2><p>Pesanan marketplace tersimpan di akun Petaviyo-mu.</p><button class="primary" data-member-open="login">Masuk</button></div>`; return; }
     box.innerHTML = orders.length ? orders.map(o => orderCard(c, o)).join('')
       : `<div class="empty-state"><h2>Belum ada pesanan.</h2><p>Pilih produk, masukkan ke keranjang, lalu checkout.</p><button class="primary" data-route="shop">Mulai belanja</button></div>`;
     if (focusOrderId) { const el = root.querySelector('#order-' + CSS.escape(focusOrderId)); focusOrderId = null; el?.scrollIntoView({ block: 'start' }); }

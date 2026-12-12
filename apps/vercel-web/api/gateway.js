@@ -1,7 +1,7 @@
 import {getApplication,sweepExpiredFeedCarePayments} from '../backend/dist/vercel-app.js';
 
 // Endpoint yang dibuka untuk frontend Vercel. Selain ini -> 404.
-const ALLOWED=/^(catalog\/(items|categories|subcategories)(\/|$)|admin\/(auth|users)(\/|$)|feedcare\/(auth|orders|payments)(\/|$)|cart(\/|$)|marketplace(\/|$)|health$)/;
+const ALLOWED=/^(catalog\/(items|categories|subcategories)(\/|$)|admin\/(auth|users)(\/|$)|feedcare\/(auth|orders|payments)(\/|$)|feedcare\/distributions\/mine\/?$|cart(\/|$)|marketplace(\/|$)|health$)/;
 // Unggah file ke filesystem tidak permanen di Vercel. Bukti bayar memakai PATCH .../proof (data URL).
 const blocked=(route,method)=>route==='catalog/items/upload-image'
  ||(method==='POST'&&/^feedcare\/payments\/order\/[^/]+\/proof\/?$/.test(route))

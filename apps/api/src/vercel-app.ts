@@ -14,6 +14,9 @@ import { DonorModule } from './feedcare/donor/donor.module.js';
 import { PaymentModule } from './feedcare/payment/payment.module.js';
 import { OrderModule } from './feedcare/order/order.module.js';
 import { OrderService } from './feedcare/order/order.service.js';
+import { UploadsModule } from './common/uploads/uploads.module.js';
+import { DistributionService } from './feedcare/distribution/distribution.service.js';
+import { MemberDistributionController } from './feedcare/distribution/member-distribution.controller.js';
 
 // Bukti pembayaran di Vercel dikirim sebagai data URL gambar (dikompres di
 // browser), karena filesystem Vercel tidak permanen untuk unggahan file.
@@ -49,6 +52,15 @@ function validateProof(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
+// Hanya GET feedcare/distributions/mine (kabar penyaluran milik member);
+// endpoint admin penyaluran tetap tidak dibuka di Vercel.
+@Module({
+  imports: [AdminAuthModule, DonorModule, OrderModule, UploadsModule],
+  controllers: [MemberDistributionController],
+  providers: [DistributionService],
+})
+class MemberDistributionModule {}
+
 @Module({
   imports: [
     PrismaModule,
@@ -60,6 +72,7 @@ function validateProof(req: Request, res: Response, next: NextFunction) {
     OrderModule,
     CartModule,
     MarketplaceModule,
+    MemberDistributionModule,
   ],
 })
 export class WebIntegrationModule {}
