@@ -2,10 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/+$/, "");
+import { getApiBaseUrl } from "../../../lib/api-url";
 
 type Subcategory = {
   id: string;
@@ -35,7 +32,7 @@ export default function CategorySubcategories({
   const activeCount = subcategories.filter((item) => item.isActive).length;
 
   async function request(url: string, method: string, body: unknown) {
-    const response = await fetch(`${API_URL}${url}`, {
+    const response = await fetch(`${getApiBaseUrl()}${url}`, {
       method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

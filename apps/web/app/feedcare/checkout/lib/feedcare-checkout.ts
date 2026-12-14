@@ -1,30 +1,30 @@
+import { getApiBaseUrl } from "../../../lib/api-url";
 
-export type FeedCarePackage = {
+export const FEEDCARE_BANKS = ["BCA", "BRI", "BNI", "MANDIRI"] as const;
+export type FeedCareBank = (typeof FEEDCARE_BANKS)[number];
+export type FeedCarePaymentMethod = "QRIS" | "BANK_TRANSFER";
+
+export type FeedCareItem = {
   id: string;
   name: string;
-  description: string;
-  meals: number;
-  price: number;
+  description?: string | null;
+  price: number | string;
   isActive: boolean;
-};
-
-export type ContributorType = "guest" | "member";
-
-export type CreateDonorInput = {
-  name: string;
-  email: string;
-  phone: string;
+  ownerType: string;
+  ownerId: string | null;
+  stock: number;
 };
 
 export type FeedCareOrder = {
   id: string;
   orderNumber: string;
   donorId?: string;
-  packageId: string;
+  itemId?: string | null;
   quantity: number;
-  mealsPurchased: number;
-  totalAmount: number;
+  mealsPurchased?: number | null;
+  totalAmount: number | string;
   status: string;
+  createdAt: string;
 };
 
 export type FeedCarePayment = {
@@ -38,15 +38,8 @@ export type FeedCarePayment = {
   rejectionReason?: string | null;
 };
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/$/, "");
-
-async function apiRequest<T>(
-  path: string,
-  init?: RequestInit,
-): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
+async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -57,17 +50,13 @@ async function apiRequest<T>(
   const result: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const body = result as
-      | { message?: string | string[] }
-      | null;
+    const body = result as { message?: string | string[] } | null;
 
     const message = Array.isArray(body?.message)
       ? body.message.join(", ")
       : body?.message;
 
-    throw new Error(
-      message || `Permintaan gagal (${response.status}).`,
-    );
+    throw new Error(message || `Permintaan gagal (${response.status}).`);
   }
 
   return result as T;
@@ -81,32 +70,21 @@ export function formatRupiah(price: number) {
   }).format(price);
 }
 
-export async function getFeedCarePackages(): Promise<
-  FeedCarePackage[]
-> {
-  const data = await apiRequest<FeedCarePackage[]>(
-    "/feedcare/packages",
-  );
+export async function getFeedCareItems(): Promise<FeedCareItem[]> {
+  const data = await apiRequest<FeedCareItem[]>("/catalog/items/feedcare");
 
   return data.filter((item) => item.isActive);
 }
 
-export async function createFeedCareDonor(
-  input: CreateDonorInput,
-) {
-  return apiRequest("/feedcare/donors", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
-}
-
 export async function createFeedCareOrder(input: {
-  phone: string;
-  packageId: string;
+  itemId: string;
+  paymentMethod: FeedCarePaymentMethod;
+  bank?: FeedCareBank;
 }) {
   return apiRequest<FeedCareOrder>("/feedcare/orders", {
     method: "POST",
     body: JSON.stringify(input),
+    credentials: "include",
   });
 }
 

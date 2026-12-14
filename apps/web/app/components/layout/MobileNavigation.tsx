@@ -6,7 +6,8 @@ import AppIcon from "../ui/AppIcon";
 
 const menuItems = [
   { label: "Beranda", icon: "home", href: "/" },
-  { label: "Produk", icon: "shopping-bag", href: "#produk" },
+  { label: "Produk", icon: "shopping-bag", href: "/produk" },
+  { label: "Marketplace", icon: "shopping-cart", href: "/marketplace" },
   { label: "FeedCare", icon: "heart", href: "/feedcare" },
   { label: "Komunitas", icon: "users", href: "#komunitas" },
   { label: "Akun", icon: "user", href: "/akun" },
@@ -27,7 +28,11 @@ export default function MobileNavigation() {
               ? pathname === "/"
               : item.href === "/feedcare"
                 ? pathname.startsWith("/feedcare")
-                : false;
+                : item.href === "/marketplace"
+                  ? pathname.startsWith("/marketplace")
+                  : item.href === "/produk"
+                    ? pathname === "/produk"
+                    : false;
 
           return (
             <Link

@@ -49,6 +49,9 @@ Thumbs.db
 .env.*
 !.env.example
 
+# Locally uploaded item images
+apps/api/uploads/
+
 # Logs
 *.log
 # Node.js / TypeScript cache

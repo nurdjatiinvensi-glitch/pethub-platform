@@ -1,8 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import ItemImageUpload from "./ItemImageUpload";
+import { getApiBaseUrl } from "../../../lib/api-url";
 
 type Category = {
   id: string;
@@ -37,10 +38,6 @@ type Item = {
   specifications?: Specification[];
 };
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/$/, "");
-
 function normalizeList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data as T[];
 
@@ -71,7 +68,7 @@ function formatPriceInput(value: string): string {
       ? cleaned
           .slice(commaIndex + 1)
           .replace(/,/g, "")
-          .slice(0, 5)
+          .slice(0, 2)
       : "";
 
   integerPart = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -88,7 +85,7 @@ function apiPriceToInput(value: string | number): string {
   const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
   return decimalPart !== undefined
-    ? `${formattedInteger},${decimalPart.slice(0, 5)}`
+    ? `${formattedInteger},${decimalPart.slice(0, 2)}`
     : formattedInteger;
 }
 
@@ -112,6 +109,9 @@ export default function ItemEditForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [merchantOwnerIds, setMerchantOwnerIds] = useState<string[]>([]);
+  const [loadingOwners, setLoadingOwners] = useState(true);
+  const [imageUploading, setImageUploading] = useState(false);
 
   const [form, setForm] = useState({
     itemCode: item.itemCode,
@@ -131,6 +131,40 @@ export default function ItemEditForm({
   );
 
   useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${getApiBaseUrl()}/catalog/items/merchant-owners`, {
+      cache: "no-store",
+      credentials: "include",
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Gagal mengambil daftar toko.");
+        const data: unknown = await response.json();
+        const owners = Array.isArray(data)
+          ? data.filter((id): id is string => typeof id === "string")
+          : [];
+        const currentOwnerId = item.ownerId ?? "";
+        setMerchantOwnerIds(
+          owners.includes(currentOwnerId) || !currentOwnerId
+            ? owners
+            : [...owners, currentOwnerId].sort(),
+        );
+      })
+      .catch((cause) => {
+        if (!controller.signal.aborted)
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Gagal mengambil daftar toko.",
+          );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingOwners(false);
+      });
+    return () => controller.abort();
+  }, [item.ownerId]);
+
+  useEffect(() => {
     if (!form.categoryId) return;
 
     const controller = new AbortController();
@@ -140,9 +174,10 @@ export default function ItemEditForm({
 
       try {
         const response = await fetch(
-          `${API_URL}/catalog/subcategories?categoryId=${encodeURIComponent(form.categoryId)}`,
+          `${getApiBaseUrl()}/catalog/subcategories?categoryId=${encodeURIComponent(form.categoryId)}`,
           {
             cache: "no-store",
+            credentials: "include",
             signal: controller.signal,
           },
         );
@@ -206,9 +241,9 @@ export default function ItemEditForm({
 
     const apiPrice = priceToApi(form.price);
 
-    if (!/^\d+(?:\.\d{1,5})?$/.test(apiPrice)) {
+    if (!/^\d+(?:\.\d{1,2})?$/.test(apiPrice)) {
       setError(
-        "Harga harus berupa angka nol atau lebih dengan maksimal 5 angka desimal.",
+        "Harga harus berupa angka nol atau lebih dengan maksimal 2 angka desimal.",
       );
       return;
     }
@@ -231,8 +266,9 @@ export default function ItemEditForm({
         ),
       };
 
-      const response = await fetch(`${API_URL}/catalog/items/${item.id}`, {
+      const response = await fetch(`${getApiBaseUrl()}/catalog/items/${item.id}`, {
         method: "PUT",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
         },
@@ -315,7 +351,12 @@ export default function ItemEditForm({
             <label className="mb-1 block text-sm font-medium">Item Type</label>
             <select
               value={form.itemType}
-              onChange={(e) => updateField("itemType", e.target.value)}
+              onChange={(e) =>
+                setForm((current) => ({
+                  ...current,
+                  itemType: e.target.value,
+                }))
+              }
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             >
               <option value="PRODUCT">Product</option>
@@ -337,7 +378,7 @@ export default function ItemEditForm({
               placeholder="1.050,95"
             />
             <p className="mt-1 text-xs text-gray-500">
-              Gunakan koma untuk desimal. Maksimal 5 angka desimal.
+              Gunakan koma untuk desimal. Maksimal 2 angka desimal.
             </p>
           </div>
 
@@ -384,56 +425,56 @@ export default function ItemEditForm({
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium">Owner Type</label>
+            <label className="mb-1 block text-sm font-medium">
+              Pemilik Item
+            </label>
             <select
               value={form.ownerType}
               onChange={(e) => updateField("ownerType", e.target.value)}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
             >
               <option value="PETHUB">PetHub</option>
-              <option value="MERCHANT">Merchant</option>
+              <option value="MERCHANT">Toko</option>
             </select>
           </div>
 
           {form.ownerType === "MERCHANT" && (
             <div>
-              <label className="mb-1 block text-sm font-medium">Owner ID</label>
-              <input
+              <label className="mb-1 block text-sm font-medium">
+                Toko (Owner ID)
+              </label>
+              <select
+                required
                 value={form.ownerId}
                 onChange={(e) => updateField("ownerId", e.target.value)}
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                placeholder="Merchant ID"
-              />
+                disabled={loadingOwners || merchantOwnerIds.length === 0}
+              >
+                <option value="">
+                  {loadingOwners ? "Memuat daftar toko..." : "Pilih ID toko"}
+                </option>
+                {merchantOwnerIds.map((ownerId) => (
+                  <option key={ownerId} value={ownerId}>
+                    {ownerId}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-gray-500">
+                {merchantOwnerIds.length
+                  ? "Pilih ID pemilik toko dari daftar toko yang tersedia."
+                  : "Belum ada ID toko di database."}
+              </p>
             </div>
           )}
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium">Image URL</label>
-          <input
-            type="url"
+          <ItemImageUpload
             value={form.imageUrl}
-            onChange={(e) => updateField("imageUrl", e.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-            placeholder="https://example.com/image.jpg"
+            onChange={(value) => updateField("imageUrl", value)}
+            onUploadingChange={setImageUploading}
+            disabled={saving}
           />
-          <p className="mt-1 text-xs text-gray-500">
-            Masukkan alamat URL gambar item.
-          </p>
-
-          {form.imageUrl.trim() && (
-            <div className="mt-3">
-              <p className="mb-2 text-xs text-gray-500">Image Preview</p>
-              <Image
-                src={form.imageUrl}
-                alt="Item preview"
-                width={128}
-                height={128}
-                unoptimized
-                className="h-32 w-32 rounded-lg border border-gray-200 object-cover"
-              />
-            </div>
-          )}
         </div>
 
         <div>
@@ -513,7 +554,13 @@ export default function ItemEditForm({
 
           <button
             type="submit"
-            disabled={saving || loadingSubcategories}
+            disabled={
+              saving ||
+              loadingSubcategories ||
+              imageUploading ||
+              loadingOwners ||
+              (form.ownerType === "MERCHANT" && merchantOwnerIds.length === 0)
+            }
             className="rounded-lg bg-green-700 px-5 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-50"
           >
             {saving ? "Saving..." : "Save Changes"}

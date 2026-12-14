@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 type FeedCareContentProps = {
   children: ReactNode;
+  personalActivity?: ReactNode;
 };
 
 const summaryItems = [
@@ -27,7 +28,10 @@ const summaryItems = [
   },
 ];
 
-export default function FeedCareContent({ children }: FeedCareContentProps) {
+export default function FeedCareContent({
+  children,
+  personalActivity,
+}: FeedCareContentProps) {
   return (
     <div className="min-h-full bg-[#F8FAF9] text-gray-900">
       <div className="mx-auto max-w-[1600px] space-y-8 px-5 py-7 sm:px-8 lg:px-10 lg:py-9">
@@ -45,19 +49,21 @@ export default function FeedCareContent({ children }: FeedCareContentProps) {
             </h1>
 
             <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500">
-              Pantau kontribusi, kenali para kontributor, dan pilih paket
-              makanan untuk mendukung penyaluran kepada hewan terlantar.
+              Pantau kontribusi dan pilih produk katalog yang ditandai untuk
+              FeedCare guna mendukung hewan terlantar.
             </p>
           </div>
 
           <a
-            href="#paket"
+            href="#katalog"
             className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-xl bg-[#2F7D4A] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#276A3F] sm:self-center"
           >
-            <span>Pilih Paket Makanan</span>
+            <span>Pilih Produk FeedCare</span>
             <span aria-hidden="true">→</span>
           </a>
         </section>
+
+        {personalActivity}
 
         {/* PROGRAM SUMMARY */}
         <section aria-labelledby="summary-heading">
@@ -288,29 +294,26 @@ export default function FeedCareContent({ children }: FeedCareContentProps) {
           </div>
         </section>
 
-        {/* FOOD PACKAGES */}
+        {/* FEEDCARE CATALOG */}
         <section
-          id="paket"
+          id="katalog"
           className="scroll-mt-6"
-          aria-labelledby="packages-heading"
+          aria-labelledby="catalog-heading"
         >
           <div className="mb-5 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
             <div>
               <h2
-                id="packages-heading"
+                id="catalog-heading"
                 className="text-lg font-bold text-gray-900"
               >
-                Paket Makanan
+                Produk FeedCare
               </h2>
 
               <p className="mt-1 text-sm text-gray-500">
-                Pilih paket dan tentukan kontribusi yang ingin kamu berikan.
+                Pilih produk yang tersedia dan lanjutkan ke checkout.
               </p>
             </div>
 
-            <span className="text-xs text-gray-400">
-              Paket tersedia melalui layanan FeedCare
-            </span>
           </div>
 
           {children}

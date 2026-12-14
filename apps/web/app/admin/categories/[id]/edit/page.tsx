@@ -1,9 +1,6 @@
 import Link from "next/link";
 import CategoryEditForm from "../../components/CategoryEditForm";
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/+$/, "");
+import { fetchAdminApi } from "../../../lib/admin-api";
 
 type Category = {
   id: string;
@@ -23,9 +20,7 @@ export default async function EditCategoryPage({
   let errorMessage = "";
 
   try {
-    const response = await fetch(`${API_URL}/catalog/categories/${id}`, {
-      cache: "no-store",
-    });
+    const response = await fetchAdminApi(`/catalog/categories/${id}`);
 
     if (!response.ok) {
       throw new Error("Category tidak ditemukan.");

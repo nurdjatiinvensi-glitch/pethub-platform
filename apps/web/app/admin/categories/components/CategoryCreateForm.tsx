@@ -3,9 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/$/, "");
+import { getApiBaseUrl } from "../../../lib/api-url";
 
 export default function CategoryCreateForm() {
   const router = useRouter();
@@ -22,8 +20,9 @@ export default function CategoryCreateForm() {
     setSuccess("");
 
     try {
-      const response = await fetch(`${API_URL}/catalog/categories`, {
+      const response = await fetch(`${getApiBaseUrl()}/catalog/categories`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),

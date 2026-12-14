@@ -4,9 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/$/, "");
+import { getApiBaseUrl } from "../../../lib/api-url";
 
 export default function CategoryActions({
   categoryId,
@@ -30,9 +28,10 @@ export default function CategoryActions({
 
     try {
       const response = await fetch(
-        `${API_URL}/catalog/categories/${categoryId}/status`,
+        `${getApiBaseUrl()}/catalog/categories/${categoryId}/status`,
         {
           method: "PATCH",
+          credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ isActive: nextStatus }),
         },

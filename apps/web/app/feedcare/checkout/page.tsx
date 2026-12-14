@@ -8,42 +8,45 @@ import CheckoutForm from "./components/CheckoutForm";
 import CheckoutResult from "./components/CheckoutResult";
 import CheckoutSummary from "./components/CheckoutSummary";
 import {
-  createFeedCareDonor,
   createFeedCareOrder,
-  getFeedCarePackages,
-  type ContributorType,
+  type FeedCareBank,
+  getFeedCareItems,
+  type FeedCarePaymentMethod,
   type FeedCareOrder,
-  type FeedCarePackage,
+  type FeedCareItem,
 } from "./lib/feedcare-checkout";
+import FeedCareMemberGate, {
+  useFeedCareMember,
+} from "../components/FeedCareMemberGate";
 
 function CheckoutContent() {
   const searchParams = useSearchParams();
-  const packageId = searchParams.get("packageId");
+  const itemId = searchParams.get("itemId");
 
-  const [packages, setPackages] = useState<FeedCarePackage[]>([]);
+  const [items, setItems] = useState<FeedCareItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdOrder, setCreatedOrder] = useState<FeedCareOrder | null>(null);
+  const [paymentMethod, setPaymentMethod] =
+    useState<FeedCarePaymentMethod>("QRIS");
+  const [bank, setBank] = useState<FeedCareBank | "">("");
+  const canSubmit = paymentMethod === "QRIS" || bank !== "";
 
-  const [contributorType, setContributorType] =
-    useState<ContributorType>("guest");
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const { member, isLoading: isAuthLoading, requestAuth } = useFeedCareMember();
 
   useEffect(() => {
     let cancelled = false;
 
-    getFeedCarePackages()
+    getFeedCareItems()
       .then((data) => {
-        if (!cancelled) setPackages(data);
+        if (!cancelled) setItems(data);
       })
       .catch(() => {
         if (!cancelled) {
           setLoadError(
-            "Paket gagal dimuat. Pastikan API berjalan, lalu coba kembali.",
+            "Item FeedCare gagal dimuat. Pastikan API berjalan, lalu coba kembali.",
           );
         }
       })
@@ -56,29 +59,24 @@ function CheckoutContent() {
     };
   }, []);
 
-  const selectedPackage = useMemo(
-    () => packages.find((item) => item.id === packageId),
-    [packages, packageId],
+  const selectedItem = useMemo(
+    () => items.find((item) => item.id === itemId),
+    [items, itemId],
   );
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!selectedPackage || isSubmitting) return;
+    if (!selectedItem || !member || !canSubmit || isSubmitting) return;
 
     setSubmitError("");
     setIsSubmitting(true);
 
     try {
-      await createFeedCareDonor({
-        name: fullName.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-      });
-
       const order = await createFeedCareOrder({
-        phone: phone.trim(),
-        packageId: selectedPackage.id,
+        itemId: selectedItem.id,
+        paymentMethod,
+        ...(paymentMethod === "BANK_TRANSFER" && bank ? { bank } : {}),
       });
 
       setCreatedOrder(order);
@@ -94,19 +92,23 @@ function CheckoutContent() {
   }
 
   if (isLoading) {
-    return <PageMessage message="Memuat detail paket FeedCare..." />;
+    return <PageMessage message="Memuat detail item FeedCare..." />;
   }
 
-  if (loadError || !selectedPackage) {
+  if (isAuthLoading) {
+    return <PageMessage message="Memeriksa sesi akun FeedCare..." />;
+  }
+
+  if (loadError || !selectedItem) {
     return (
       <div className="min-h-full bg-[#F8FAF9] px-5 py-12">
         <div className="mx-auto max-w-2xl rounded-2xl border border-gray-200 bg-white p-7 sm:p-9">
           <h1 className="text-xl font-bold text-gray-900">
-            Paket tidak dapat ditampilkan
+            Item tidak dapat ditampilkan
           </h1>
           <p className="mt-3 text-sm leading-6 text-gray-500">
             {loadError ||
-              "Paket tidak ditemukan, sudah tidak aktif, atau tautan pilihan paket tidak valid."}
+              "Item tidak ditemukan, tidak tersedia untuk FeedCare, atau tautan pilihan tidak valid."}
           </p>
           <Link
             href="/feedcare"
@@ -119,13 +121,47 @@ function CheckoutContent() {
     );
   }
 
+  if (selectedItem.stock < 1) {
+    return (
+      <div className="min-h-full bg-[#F8FAF9] px-5 py-12">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-gray-200 bg-white p-7 sm:p-9">
+          <h1 className="text-xl font-bold text-gray-900">Out of Stock</h1>
+          <p className="mt-3 text-sm leading-6 text-gray-600">Stok item ini baru saja habis. Item tetap ada di katalog dan toko dapat mengisi ulang stoknya.</p>
+          <Link href="/feedcare" className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#2F7D4A] px-5 py-3 text-sm font-semibold text-white">Kembali ke katalog</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!member) {
+    return (
+      <div className="min-h-full bg-[#F8FAF9] px-5 py-12">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-gray-200 bg-white p-7 sm:p-9">
+          <h1 className="text-xl font-bold text-gray-900">Akun member diperlukan</h1>
+          <p className="mt-3 text-sm leading-6 text-gray-600">Masuk atau daftar untuk melanjutkan checkout FeedCare.</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => requestAuth(itemId ?? undefined)}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#2F7D4A] px-5 py-3 text-sm font-semibold text-white"
+            >
+              Login / Daftar
+            </button>
+            <Link href="/feedcare" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-gray-300 px-5 py-3 text-sm font-semibold text-gray-700">Ke FeedCare</Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (createdOrder) {
     return (
       <CheckoutResult
-        selectedPackage={selectedPackage}
-        fullName={fullName}
-        contributorType={contributorType}
+        selectedItem={selectedItem}
+        fullName={member.name}
         order={createdOrder}
+        paymentMethod={paymentMethod}
+        bank={bank}
       />
     );
   }
@@ -147,7 +183,7 @@ function CheckoutContent() {
             Checkout
           </h1>
           <p className="mt-2 text-sm leading-6 text-gray-500">
-            Periksa paket pilihanmu dan lengkapi informasi kontributor.
+            Periksa item pilihanmu sebelum membuat pesanan.
           </p>
         </header>
 
@@ -158,14 +194,14 @@ function CheckoutContent() {
         >
           <div className="min-w-0">
             <CheckoutForm
-              contributorType={contributorType}
-              onContributorTypeChange={setContributorType}
-              fullName={fullName}
-              onFullNameChange={setFullName}
-              email={email}
-              onEmailChange={setEmail}
-              phone={phone}
-              onPhoneChange={setPhone}
+              member={member}
+              paymentMethod={paymentMethod}
+              bank={bank}
+              onPaymentMethodChange={(method) => {
+                setPaymentMethod(method);
+                if (method === "QRIS") setBank("");
+              }}
+              onBankChange={setBank}
             />
 
             {submitError && (
@@ -179,7 +215,11 @@ function CheckoutContent() {
           </div>
 
           <div className={isSubmitting ? "pointer-events-none opacity-70" : ""}>
-            <CheckoutSummary selectedPackage={selectedPackage} />
+            <CheckoutSummary
+              selectedItem={selectedItem}
+              canSubmit={canSubmit}
+              isSubmitting={isSubmitting}
+            />
             {isSubmitting && (
               <p className="mt-3 text-center text-sm text-gray-500">
                 Membuat pesanan...
@@ -204,8 +244,10 @@ function PageMessage({ message }: { message: string }) {
 
 export default function FeedCareCheckoutPage() {
   return (
-    <Suspense fallback={<PageMessage message="Memuat halaman checkout..." />}>
-      <CheckoutContent />
-    </Suspense>
+    <FeedCareMemberGate>
+      <Suspense fallback={<PageMessage message="Memuat halaman checkout..." />}>
+        <CheckoutContent />
+      </Suspense>
+    </FeedCareMemberGate>
   );
 }

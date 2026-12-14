@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ItemEditForm from "../../components/ItemEditForm";
+import { fetchAdminApi } from "../../../lib/admin-api";
 
 const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
@@ -62,9 +63,7 @@ export default async function EditItemPage({
       fetch(`${API_URL}/catalog/items/${id}`, {
         cache: "no-store",
       }),
-      fetch(`${API_URL}/catalog/categories`, {
-        cache: "no-store",
-      }),
+      fetchAdminApi("/catalog/categories"),
     ]);
 
     if (!itemResponse.ok) {

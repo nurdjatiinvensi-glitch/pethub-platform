@@ -1,4 +1,14 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Req,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
+import type { FeedCareRequest } from '../donor/donor-session.guard.js';
+import { DonorSessionGuard } from '../donor/donor-session.guard.js';
 
 import { CreateOrderDto } from './dto/create-order.dto.js';
 import { OrderService } from './order.service.js';
@@ -7,8 +17,31 @@ import { OrderService } from './order.service.js';
 export class OrderController {
   constructor(private readonly orderService: OrderService) {}
 
+  @UseGuards(DonorSessionGuard)
+  @Get('mine')
+  findMine(
+    @Req() request: Pick<FeedCareRequest, 'feedCareMember'>,
+  ) {
+    if (!request.feedCareMember) {
+      throw new UnauthorizedException('Silakan masuk ke akun FeedCare.');
+    }
+    return this.orderService.findForDonor(request.feedCareMember.id);
+  }
+
+  @UseGuards(DonorSessionGuard)
   @Post()
-  create(@Body() data: CreateOrderDto) {
-    return this.orderService.create(data);
+  create(
+    @Body() data: CreateOrderDto,
+    @Req() request: Pick<FeedCareRequest, 'feedCareMember'>,
+  ) {
+    if (!request.feedCareMember) {
+      throw new UnauthorizedException('Silakan masuk ke akun FeedCare.');
+    }
+    return this.orderService.create({
+      phone: request.feedCareMember.phone,
+      itemId: data.itemId,
+      ...(data.paymentMethod ? { paymentMethod: data.paymentMethod } : {}),
+      ...(data.bank ? { bank: data.bank } : {}),
+    });
   }
 }

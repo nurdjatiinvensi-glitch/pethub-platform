@@ -1,0 +1,8 @@
+.env*
+node_modules
+public
+backend/dist
+*.test.mjs
+bootstrap-database.mjs
+dev-server.mjs
+*.tgz

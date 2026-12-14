@@ -1,5 +1,6 @@
 import CategoryCreateForm from "./components/CategoryCreateForm";
 import CategorySearch from "./components/CategorySearch";
+import { fetchAdminApi } from "../lib/admin-api";
 
 type Category = {
   id: string;
@@ -15,14 +16,8 @@ type Subcategory = {
   isActive: boolean;
 };
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/+$/, "");
-
 async function getData<T>(endpoint: string): Promise<T[]> {
-  const response = await fetch(`${API_URL}${endpoint}`, {
-    cache: "no-store",
-  });
+  const response = await fetchAdminApi(endpoint);
 
   if (!response.ok) {
     throw new Error(`Gagal mengambil data (${response.status})`);

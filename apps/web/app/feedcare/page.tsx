@@ -1,14 +1,20 @@
 import AppShell from "../components/layout/AppShell";
 
 import FeedCareContent from "./components/FeedCareContent";
-import FeedCarePackages from "./components/FeedCarePackages";
+import FeedCareCatalog from "./components/FeedCareCatalog";
+import FeedCareMemberGate from "./components/FeedCareMemberGate";
+import FeedCarePersonalActivity from "./components/FeedCarePersonalActivity";
 
 export default function FeedCarePage() {
   return (
     <AppShell>
-      <FeedCareContent>
-        <FeedCarePackages />
-      </FeedCareContent>
+      <FeedCareMemberGate>
+        <FeedCareContent
+          personalActivity={<FeedCarePersonalActivity compact />}
+        >
+          <FeedCareCatalog />
+        </FeedCareContent>
+      </FeedCareMemberGate>
     </AppShell>
   );
 }
