@@ -2,49 +2,46 @@ import type { FeedCareItem } from "../lib/feedcare-checkout";
 import { formatRupiah } from "../lib/feedcare-checkout";
 
 type Props = {
-  selectedItem: FeedCareItem;
+  selectedItems: { itemId: string; quantity: number; item: FeedCareItem | null }[];
   canSubmit: boolean;
   isSubmitting: boolean;
 };
 
 export default function CheckoutSummary({
-  selectedItem,
+  selectedItems,
   canSubmit,
   isSubmitting,
 }: Props) {
+  const total = selectedItems.reduce(
+    (sum, line) => sum + Number(line.item?.price ?? 0) * line.quantity,
+    0,
+  );
+
   return (
     <aside className="h-fit rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 lg:sticky lg:top-6">
       <h2 className="text-lg font-bold text-gray-900">Ringkasan Pesanan</h2>
 
-      <div className="mt-5 rounded-xl bg-[#F4F8F5] p-4">
-        <p className="text-xs font-medium text-gray-500">Item FeedCare</p>
-        <h3 className="mt-2 text-lg font-bold text-[#245F3B]">
-          {selectedItem.name}
-        </h3>
-        <p className="mt-1 text-xs text-gray-500">
-          Penjual: {selectedItem.ownerType === "MERCHANT" && selectedItem.ownerId
-            ? `Toko ${selectedItem.ownerId}`
-            : "PetHub"}
-        </p>
-        <p className="mt-2 text-sm leading-5 text-gray-600">
-          {selectedItem.description || "Produk dari katalog FeedCare."}
-        </p>
-
-      </div>
-
       <div className="mt-5 space-y-3">
-        <div className="flex justify-between gap-3 text-sm">
-          <span className="text-gray-500">Harga item</span>
-          <span className="font-medium text-gray-800">
-            {formatRupiah(Number(selectedItem.price))}
-          </span>
-        </div>
-
+        {selectedItems.map(({ itemId, item, quantity }) => (
+          <div key={itemId} className="rounded-xl bg-[#F4F8F5] p-4">
+            <h3 className="font-bold text-[#245F3B]">
+              {item?.name ?? "Produk tidak tersedia"}
+            </h3>
+            <div className="mt-2 flex justify-between gap-3 text-sm">
+              <span className="text-gray-500">
+                {formatRupiah(Number(item?.price ?? 0))} × {quantity}
+              </span>
+              <span className="font-medium text-gray-800">
+                {formatRupiah(Number(item?.price ?? 0) * quantity)}
+              </span>
+            </div>
+          </div>
+        ))}
         <div className="border-t border-dashed border-gray-200 pt-4">
           <div className="flex items-center justify-between gap-3">
             <span className="font-semibold text-gray-900">Total</span>
             <span className="text-xl font-bold text-[#2F7D4A]">
-              {formatRupiah(Number(selectedItem.price))}
+              {formatRupiah(total)}
             </span>
           </div>
         </div>

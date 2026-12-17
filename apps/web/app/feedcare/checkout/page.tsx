@@ -18,10 +18,21 @@ import {
 import FeedCareMemberGate, {
   useFeedCareMember,
 } from "../components/FeedCareMemberGate";
+import {
+  clearFeedCareCart,
+  useFeedCareCart,
+  type FeedCareCartLine,
+} from "../components/feedcare-cart";
+
+type CheckoutLine = FeedCareCartLine & {
+  item: FeedCareItem | null;
+};
 
 function CheckoutContent() {
   const searchParams = useSearchParams();
   const itemId = searchParams.get("itemId");
+  const isCartCheckout = searchParams.get("cart") === "1";
+  const singleQuantity = Number(searchParams.get("quantity") ?? "1");
 
   const [items, setItems] = useState<FeedCareItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -29,14 +40,17 @@ function CheckoutContent() {
   const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdOrder, setCreatedOrder] = useState<FeedCareOrder | null>(null);
+  const [orderedItems, setOrderedItems] = useState<CheckoutLine[]>([]);
   const [paymentMethod, setPaymentMethod] =
     useState<FeedCarePaymentMethod>("QRIS");
   const [bank, setBank] = useState<FeedCareBank | "">("");
   const canSubmit = paymentMethod === "QRIS" || bank !== "";
 
   const { member, isLoading: isAuthLoading, requestAuth } = useFeedCareMember();
+  const cart = useFeedCareCart();
 
   useEffect(() => {
+    if (isCartCheckout && !cart.ready) return;
     let cancelled = false;
 
     getFeedCareItems()
@@ -57,28 +71,48 @@ function CheckoutContent() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [cart.ready, isCartCheckout]);
 
-  const selectedItem = useMemo(
-    () => items.find((item) => item.id === itemId),
-    [items, itemId],
-  );
+  const selectedItems = useMemo<CheckoutLine[]>(() => {
+    const cartLines = isCartCheckout
+      ? cart.lines
+      : itemId && Number.isSafeInteger(singleQuantity) && singleQuantity > 0
+        ? [{ itemId, quantity: singleQuantity }]
+        : [];
+    return cartLines.map((line) => ({
+      ...line,
+      item: items.find((item) => item.id === line.itemId) ?? null,
+    }));
+  }, [cart.lines, isCartCheckout, itemId, items, singleQuantity]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (!selectedItem || !member || !canSubmit || isSubmitting) return;
+    if (
+      !selectedItems.length ||
+      selectedItems.some(
+        (line) => !line.item || line.quantity > line.item.stock,
+      ) ||
+      !member ||
+      !canSubmit ||
+      isSubmitting
+    ) return;
 
     setSubmitError("");
     setIsSubmitting(true);
 
     try {
       const order = await createFeedCareOrder({
-        itemId: selectedItem.id,
+        items: selectedItems.map(({ itemId: selectedItemId, quantity }) => ({
+          itemId: selectedItemId,
+          quantity,
+        })),
         paymentMethod,
         ...(paymentMethod === "BANK_TRANSFER" && bank ? { bank } : {}),
       });
 
+      setOrderedItems(selectedItems);
+      if (isCartCheckout) clearFeedCareCart();
       setCreatedOrder(order);
     } catch (error) {
       setSubmitError(
@@ -91,7 +125,7 @@ function CheckoutContent() {
     }
   }
 
-  if (isLoading) {
+  if (isLoading || (isCartCheckout && !cart.ready)) {
     return <PageMessage message="Memuat detail item FeedCare..." />;
   }
 
@@ -99,7 +133,23 @@ function CheckoutContent() {
     return <PageMessage message="Memeriksa sesi akun FeedCare..." />;
   }
 
-  if (loadError || !selectedItem) {
+  if (createdOrder) {
+    return (
+      <CheckoutResult
+        selectedItems={orderedItems}
+        fullName={member?.name ?? ""}
+        order={createdOrder}
+        paymentMethod={paymentMethod}
+        bank={bank}
+      />
+    );
+  }
+
+  if (
+    loadError ||
+    !selectedItems.length ||
+    selectedItems.some((line) => !line.item)
+  ) {
     return (
       <div className="min-h-full bg-[#F8FAF9] px-5 py-12">
         <div className="mx-auto max-w-2xl rounded-2xl border border-gray-200 bg-white p-7 sm:p-9">
@@ -108,7 +158,9 @@ function CheckoutContent() {
           </h1>
           <p className="mt-3 text-sm leading-6 text-gray-500">
             {loadError ||
-              "Item tidak ditemukan, tidak tersedia untuk FeedCare, atau tautan pilihan tidak valid."}
+              (isCartCheckout
+                ? "Keranjang FeedCare kosong atau berisi produk yang tidak tersedia."
+                : "Item tidak ditemukan, tidak tersedia untuk FeedCare, atau tautan pilihan tidak valid.")}
           </p>
           <Link
             href="/feedcare"
@@ -121,13 +173,13 @@ function CheckoutContent() {
     );
   }
 
-  if (selectedItem.stock < 1) {
+  if (selectedItems.some((line) => line.quantity > (line.item?.stock ?? 0))) {
     return (
       <div className="min-h-full bg-[#F8FAF9] px-5 py-12">
         <div className="mx-auto max-w-2xl rounded-2xl border border-gray-200 bg-white p-7 sm:p-9">
-          <h1 className="text-xl font-bold text-gray-900">Out of Stock</h1>
-          <p className="mt-3 text-sm leading-6 text-gray-600">Stok item ini baru saja habis. Item tetap ada di katalog dan toko dapat mengisi ulang stoknya.</p>
-          <Link href="/feedcare" className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#2F7D4A] px-5 py-3 text-sm font-semibold text-white">Kembali ke katalog</Link>
+          <h1 className="text-xl font-bold text-gray-900">Stok tidak mencukupi</h1>
+          <p className="mt-3 text-sm leading-6 text-gray-600">Perbarui jumlah produk di keranjang FeedCare sebelum checkout.</p>
+          <Link href="/feedcare/keranjang" className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#2F7D4A] px-5 py-3 text-sm font-semibold text-white">Kembali ke keranjang</Link>
         </div>
       </div>
     );
@@ -142,27 +194,15 @@ function CheckoutContent() {
           <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"
-              onClick={() => requestAuth(itemId ?? undefined)}
+              onClick={() => requestAuth()}
               className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#2F7D4A] px-5 py-3 text-sm font-semibold text-white"
             >
               Login / Daftar
             </button>
-            <Link href="/feedcare" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-gray-300 px-5 py-3 text-sm font-semibold text-gray-700">Ke FeedCare</Link>
+            <Link href="/feedcare/keranjang" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-gray-300 px-5 py-3 text-sm font-semibold text-gray-700">Kembali ke keranjang</Link>
           </div>
         </div>
       </div>
-    );
-  }
-
-  if (createdOrder) {
-    return (
-      <CheckoutResult
-        selectedItem={selectedItem}
-        fullName={member.name}
-        order={createdOrder}
-        paymentMethod={paymentMethod}
-        bank={bank}
-      />
     );
   }
 
@@ -170,7 +210,7 @@ function CheckoutContent() {
     <div className="min-h-full bg-[#F8FAF9] px-5 py-7 sm:px-8 lg:px-10 lg:py-10">
       <div className="mx-auto max-w-6xl">
         <Link
-          href="/feedcare"
+          href={isCartCheckout ? "/feedcare/keranjang" : "/feedcare"}
           className="inline-flex items-center gap-2 text-sm font-medium text-[#2F7D4A] hover:text-[#276A3F]"
         >
           <span aria-hidden="true">←</span>
@@ -183,7 +223,7 @@ function CheckoutContent() {
             Checkout
           </h1>
           <p className="mt-2 text-sm leading-6 text-gray-500">
-            Periksa item pilihanmu sebelum membuat pesanan.
+            Periksa item pilihanmu sebelum membuat satu pesanan FeedCare.
           </p>
         </header>
 
@@ -216,7 +256,7 @@ function CheckoutContent() {
 
           <div className={isSubmitting ? "pointer-events-none opacity-70" : ""}>
             <CheckoutSummary
-              selectedItem={selectedItem}
+              selectedItems={selectedItems}
               canSubmit={canSubmit}
               isSubmitting={isSubmitting}
             />

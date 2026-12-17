@@ -18,7 +18,7 @@ const PAYMENT_WINDOW_MS = 10 * 60 * 1000;
 const MAX_PROOF_SIZE = 2 * 1024 * 1024;
 const ACCEPTED_PROOF_TYPES = ["image/jpeg", "image/png", "image/webp"];
 type Props = {
-  selectedItem: FeedCareItem;
+  selectedItems: { item: FeedCareItem | null; quantity: number }[];
   fullName: string;
   order: FeedCareOrder;
   paymentMethod: FeedCarePaymentMethod;
@@ -26,7 +26,7 @@ type Props = {
 };
 
 export default function CheckoutResult({
-  selectedItem,
+  selectedItems,
   fullName,
   order,
   paymentMethod,
@@ -343,12 +343,16 @@ export default function CheckoutResult({
           <h2 className="text-lg font-bold text-gray-900">Ringkasan pesanan</h2>
 
           <div className="mt-4 space-y-3 text-sm">
-            <div className="flex justify-between gap-4">
-              <span className="text-gray-500">Item</span>
-              <span className="text-right font-medium text-gray-800">
-                {selectedItem.name}
-              </span>
-            </div>
+            {selectedItems.map(({ item, quantity }) => (
+              <div key={item?.id} className="flex justify-between gap-4">
+                <span className="text-gray-500">
+                  {item?.name ?? "Produk"} × {quantity}
+                </span>
+                <span className="text-right font-medium text-gray-800">
+                  {formatRupiah(Number(item?.price ?? 0) * quantity)}
+                </span>
+              </div>
+            ))}
             <div className="flex justify-between gap-4">
               <span className="text-gray-500">Kontributor</span>
               <span className="text-right font-medium text-gray-800">

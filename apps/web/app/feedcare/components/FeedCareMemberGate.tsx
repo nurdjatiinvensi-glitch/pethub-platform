@@ -15,19 +15,20 @@ import { useRouter } from "next/navigation";
 import {
   getCurrentFeedCareMember,
   logoutFeedCareMember,
+  MEMBER_STORAGE_KEY,
+  publishFeedCareMember,
   rememberPendingFeedCareItem,
   type FeedCareMember,
 } from "./feedcare-auth";
 
 export type { FeedCareMember } from "./feedcare-auth";
+export { MEMBER_STORAGE_KEY } from "./feedcare-auth";
 
 type FeedCareMemberContextValue = {
   member: FeedCareMember | null;
   isLoading: boolean;
   requestAuth: (itemId?: string) => void;
 };
-
-export const MEMBER_STORAGE_KEY = "pethub.feedcare.member";
 
 export function getFeedCareMemberSnapshot() {
   if (typeof window === "undefined") return null;
@@ -65,19 +66,6 @@ export function subscribeToFeedCareMember(onChange: () => void) {
   };
 }
 
-function syncMemberCache(member: FeedCareMember | null) {
-  try {
-    if (member) {
-      window.localStorage.setItem(MEMBER_STORAGE_KEY, JSON.stringify(member));
-    } else {
-      window.localStorage.removeItem(MEMBER_STORAGE_KEY);
-    }
-  } catch {
-    // The HttpOnly session remains authoritative if browser storage is unavailable.
-  }
-  window.dispatchEvent(new Event("pethub-feedcare-member-change"));
-}
-
 const FeedCareMemberContext = createContext<FeedCareMemberContextValue | null>(
   null,
 );
@@ -92,8 +80,10 @@ export function useFeedCareMember() {
 
 export default function FeedCareMemberGate({
   children,
+  showAccountBar = true,
 }: {
   children: ReactNode;
+  showAccountBar?: boolean;
 }) {
   const router = useRouter();
   const [member, setMember] = useState<FeedCareMember | null>(null);
@@ -109,7 +99,7 @@ export default function FeedCareMemberGate({
       .then((currentMember) => {
         if (!cancelled) {
           setMember(currentMember);
-          syncMemberCache(currentMember);
+          publishFeedCareMember(currentMember);
         }
       })
       .catch((cause: unknown) => {
@@ -117,7 +107,7 @@ export default function FeedCareMemberGate({
           setAuthError(
             cause instanceof Error
               ? cause.message
-              : "Sesi FeedCare tidak dapat diperiksa.",
+              : "Sesi akun PetHub tidak dapat diperiksa.",
           );
         }
       })
@@ -127,6 +117,21 @@ export default function FeedCareMemberGate({
 
     return () => {
       cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const syncFromCache = () => {
+      setMember(parseFeedCareMember(getFeedCareMemberSnapshot()));
+    };
+    window.addEventListener("storage", syncFromCache);
+    window.addEventListener("pethub-feedcare-member-change", syncFromCache);
+    return () => {
+      window.removeEventListener("storage", syncFromCache);
+      window.removeEventListener(
+        "pethub-feedcare-member-change",
+        syncFromCache,
+      );
     };
   }, []);
 
@@ -153,7 +158,7 @@ export default function FeedCareMemberGate({
     try {
       await logoutFeedCareMember();
       setMember(null);
-      syncMemberCache(null);
+      publishFeedCareMember(null);
     } catch (cause) {
       setAuthError(
         cause instanceof Error ? cause.message : "Tidak dapat keluar dari akun.",
@@ -165,10 +170,10 @@ export default function FeedCareMemberGate({
 
   return (
     <FeedCareMemberContext.Provider value={value}>
-      {member && (
+      {showAccountBar && member && (
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-6 pt-5 text-sm text-gray-700">
           <span>
-            Member: <strong>{member.name}</strong>
+            Akun PetHub: <strong>{member.name}</strong>
           </span>
           <div className="flex items-center gap-4">
             <Link
@@ -211,7 +216,7 @@ export default function FeedCareMemberGate({
             className="w-full max-w-md rounded-2xl bg-white p-7 shadow-2xl sm:p-8"
           >
             <p className="text-sm font-bold tracking-wide text-[#2F7D4A]">
-              FEEDCARE
+              PET HUB
             </p>
             <h2
               id="feedcare-auth-title"
@@ -220,8 +225,8 @@ export default function FeedCareMemberGate({
               Masuk untuk melanjutkan
             </h2>
             <p className="mt-2 text-sm leading-6 text-gray-600">
-              Katalog FeedCare bisa dilihat tanpa akun. Untuk memilih item dan
-              membuat pesanan, silakan masuk atau daftar terlebih dahulu.
+              Masuk atau daftar dengan akun PetHub untuk berbelanja dan
+              menggunakan fitur lainnya.
             </p>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               <button

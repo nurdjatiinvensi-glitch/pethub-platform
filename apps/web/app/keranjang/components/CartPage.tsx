@@ -2,13 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 
-import {
-  getFeedCareMemberSnapshot,
-  parseFeedCareMember,
-  subscribeToFeedCareMember,
-} from "../../feedcare/components/FeedCareMemberGate";
+import { useFeedCareMember } from "../../feedcare/components/FeedCareMemberGate";
 import AppIcon from "../../components/ui/AppIcon";
 import {
   formatCurrency,
@@ -22,15 +19,8 @@ import {
 } from "../lib/cart-client";
 
 export default function CartPage() {
-  const memberSnapshot = useSyncExternalStore(
-    subscribeToFeedCareMember,
-    getFeedCareMemberSnapshot,
-    () => null,
-  );
-  const member = useMemo(
-    () => parseFeedCareMember(memberSnapshot),
-    [memberSnapshot],
-  );
+  const router = useRouter();
+  const { member, isLoading: isCheckingMember } = useFeedCareMember();
   const [cart, setCart] = useState<CartView | null>(null);
   const [loadedForMemberId, setLoadedForMemberId] = useState("");
   const [busyId, setBusyId] = useState("");
@@ -60,6 +50,9 @@ export default function CartPage() {
   }, [member]);
 
   const loading = Boolean(member && loadedForMemberId !== member.id);
+  const checkoutItemIds = (cart?.items ?? [])
+    .filter((line) => line.isSelected && line.isAvailable)
+    .map((line) => line.id);
 
   const groups = useMemo(() => {
     const result = new Map<string, CartItemView[]>();
@@ -92,6 +85,14 @@ export default function CartPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 pb-24 sm:px-6">
+      <button
+        type="button"
+        onClick={() => router.back()}
+        className="mb-5 inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold text-[#2F7D4A] hover:text-[#276A3F]"
+      >
+        <AppIcon name="chevron-left" size={18} />
+        Kembali
+      </button>
       <div className="mb-6 flex items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-[#2F7D4A]">MARKETPLACE</p>
@@ -114,7 +115,11 @@ export default function CartPage() {
         </p>
       )}
 
-      {!member ? (
+      {isCheckingMember ? (
+        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
+          Memeriksa akun PetHub...
+        </div>
+      ) : !member ? (
         <section className="rounded-2xl border border-gray-200 bg-white px-6 py-12 text-center">
           <AppIcon
             name="shopping-cart"
@@ -122,17 +127,17 @@ export default function CartPage() {
             className="mx-auto text-gray-400"
           />
           <h2 className="mt-4 text-lg font-semibold">
-            Masuk sebagai member untuk melihat keranjang
+            Masuk ke akun PetHub untuk melihat keranjang
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-600">
-            Gunakan akun Member FeedCare untuk menyimpan produk ke keranjang dan
-            membukanya lagi di browser ini.
+            Gunakan satu akun PetHub untuk menyimpan produk di keranjang dan
+            mengakses fitur lainnya.
           </p>
           <Link
-            href="/feedcare"
+            href="/akun"
             className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-[#2F7D4A] px-5 font-semibold text-white"
           >
-            Buat akun member
+            Masuk atau daftar
           </Link>
         </section>
       ) : loading ? (
@@ -229,15 +234,21 @@ export default function CartPage() {
               </div>
               <button
                 type="button"
-                disabled
-                className="mt-5 min-h-12 w-full rounded-xl bg-[#2F7D4A] px-4 font-semibold text-white opacity-60"
-                title="Alur checkout dikerjakan pada tahap berikutnya"
+                disabled={!checkoutItemIds.length || Boolean(busyId)}
+                onClick={() => {
+                  const params = new URLSearchParams();
+                  checkoutItemIds.forEach((id) =>
+                    params.append("cartItemId", id),
+                  );
+                  router.push(`/marketplace/checkout?${params.toString()}`);
+                }}
+                className="mt-5 min-h-12 w-full rounded-xl bg-[#2F7D4A] px-4 font-semibold text-white hover:bg-[#276A3F] disabled:cursor-not-allowed disabled:bg-gray-300"
               >
-                Checkout (tahap berikutnya)
+                Lanjut ke checkout
               </button>
               <p className="mt-3 text-xs leading-5 text-gray-500">
-                Produk yang dipilih dan subtotal sudah disiapkan. Stok akan
-                diperiksa kembali saat alur checkout dibuat.
+                Item terpilih yang tersedia akan diperiksa kembali stoknya
+                saat pesanan dibuat.
               </p>
             </aside>
           </div>
@@ -289,6 +300,11 @@ function CartLine({
         <h3 className="line-clamp-2 text-sm font-semibold leading-5 text-gray-900">
           {line.item.name}
         </h3>
+        {line.item.variantName && (
+          <p className="mt-1 text-xs text-gray-500">
+            Varian: {line.item.variantName}
+          </p>
+        )}
         <p className="mt-1 text-xs text-gray-500">
           Harga satuan: {formatCurrency(line.item.price)}
         </p>

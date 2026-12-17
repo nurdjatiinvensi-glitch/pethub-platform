@@ -1,10 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { getApiBaseUrl } from "../../lib/api-url";
-import { useFeedCareMember } from "./FeedCareMemberGate";
+import { useFeedCareCart } from "./feedcare-cart";
 
 type FeedCareItem = {
   id: string;
@@ -24,10 +24,9 @@ function formatRupiah(price: number) {
 }
 
 export default function FeedCareCatalog() {
-  const router = useRouter();
-  const { member, isLoading: isAuthLoading, requestAuth } = useFeedCareMember();
   const [items, setItems] = useState<FeedCareItem[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const cart = useFeedCareCart();
 
   useEffect(() => {
     let cancelled = false;
@@ -54,7 +53,8 @@ export default function FeedCareCatalog() {
   return (
     <section id="katalog" className="scroll-mt-20 bg-white py-16">
       <div className="mx-auto max-w-7xl px-6">
-        <div className="mb-10 text-center">
+        <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
+          <div className="text-center sm:text-left">
           <span className="text-sm font-bold uppercase tracking-wider text-orange-500">
             Produk FeedCare
           </span>
@@ -66,6 +66,13 @@ export default function FeedCareCatalog() {
           <p className="mx-auto mt-4 max-w-2xl text-gray-600">
             Pilih produk aktif milik PetHub. Produk toko tidak ditampilkan di katalog FeedCare.
           </p>
+          </div>
+          <Link
+            href="/feedcare/keranjang"
+            className="rounded-full border border-[#064E36] px-5 py-3 text-sm font-bold text-[#064E36] hover:bg-green-50"
+          >
+            Keranjang FeedCare ({cart.lines.reduce((sum, line) => sum + line.quantity, 0)})
+          </Link>
         </div>
 
         {isLoading ? (
@@ -106,22 +113,12 @@ export default function FeedCareCatalog() {
                 </p>
 
                 {item.stock > 0 ? (
-                  <button
-                    type="button"
-                    disabled={isAuthLoading}
-                    onClick={() => {
-                      if (member) {
-                        router.push(
-                          `/feedcare/checkout?itemId=${encodeURIComponent(item.id)}`,
-                        );
-                      } else {
-                        requestAuth(item.id);
-                      }
-                    }}
-                    className="mt-5 block min-h-11 w-full rounded-full bg-[#064E36] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#0A6446] disabled:cursor-wait disabled:opacity-70"
+                  <Link
+                    href={`/feedcare/products/${encodeURIComponent(item.id)}`}
+                    className="mt-5 block min-h-11 w-full rounded-full bg-[#064E36] px-5 py-3 text-center text-sm font-bold text-white transition hover:bg-[#0A6446]"
                   >
-                    Pilih Item →
-                  </button>
+                    Lihat Detail →
+                  </Link>
                 ) : (
                   <span className="mt-5 block w-full cursor-not-allowed rounded-full bg-gray-200 px-5 py-3 text-center text-sm font-bold text-gray-500">
                     Stok habis
