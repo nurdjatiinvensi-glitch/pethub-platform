@@ -6,7 +6,6 @@ import AppShell from "../components/layout/AppShell";
 import FeedCareMemberGate, {
   useFeedCareMember,
 } from "../feedcare/components/FeedCareMemberGate";
-import { rememberAccountReturn } from "../feedcare/components/feedcare-auth";
 
 function maskEmail(email: string) {
   const [name, domain] = email.split("@");
@@ -44,19 +43,17 @@ function AccountContent() {
           <h1 className="mt-2 text-2xl font-bold text-gray-900">Akun Saya</h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-gray-600">
             Login atau buat akun untuk melihat informasi profil dan menggunakan
-            akun FeedCare.
+            PetHub untuk berbelanja dan menggunakan fitur lainnya.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href="/feedcare/login"
-              onClick={rememberAccountReturn}
               className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#2F7D4A] px-5 py-3 text-sm font-semibold text-white hover:bg-[#276A3F]"
             >
               Login
             </Link>
             <Link
               href="/feedcare/register"
-              onClick={rememberAccountReturn}
               className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#2F7D4A] px-5 py-3 text-sm font-semibold text-[#2F7D4A] hover:bg-[#EEF7F1]"
             >
               Buat akun
@@ -75,7 +72,7 @@ function AccountContent() {
           Akun Saya
         </h1>
         <p className="mt-2 text-sm leading-6 text-gray-600">
-          Informasi profil akun PetHub dan FeedCare.
+          Informasi profil akun PetHub.
         </p>
       </header>
 
@@ -98,7 +95,7 @@ function AccountContent() {
             >
               {member.name}
             </h2>
-            <p className="mt-1 text-sm text-gray-500">Member FeedCare</p>
+            <p className="mt-1 text-sm text-gray-500">Akun PetHub</p>
             <p className="mt-2 text-xs text-gray-400">
               Foto profil bisa disesuaikan nanti.
             </p>

@@ -6,7 +6,6 @@ import { useState, type FormEvent } from "react";
 
 import {
   loginFeedCareMember,
-  takeAccountReturn,
   takePendingFeedCareItem,
 } from "../components/feedcare-auth";
 
@@ -26,17 +25,14 @@ export default function FeedCareLoginPage() {
     try {
       await loginFeedCareMember({ email: email.trim(), password });
       const itemId = takePendingFeedCareItem();
-      const returnToAccount = takeAccountReturn();
       router.replace(
         itemId
           ? `/feedcare/checkout?itemId=${encodeURIComponent(itemId)}`
-          : returnToAccount
-            ? "/akun"
-            : "/feedcare",
+          : "/feedcare/keranjang",
       );
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "Login FeedCare gagal.",
+        cause instanceof Error ? cause.message : "Login akun PetHub gagal.",
       );
       setIsSubmitting(false);
     }
@@ -46,11 +42,14 @@ export default function FeedCareLoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-[#F8FAF9] px-5 py-12">
       <section className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-7 shadow-sm sm:p-9">
         <p className="text-sm font-bold tracking-wide text-[#2F7D4A]">
-          FEEDCARE
+          PET HUB
         </p>
-        <h1 className="mt-2 text-2xl font-bold text-gray-900">Login member</h1>
+        <h1 className="mt-2 text-2xl font-bold text-gray-900">
+          Masuk ke akun PetHub
+        </h1>
         <p className="mt-2 text-sm leading-6 text-gray-600">
-          Masuk untuk melanjutkan pilihan dan pesanan FeedCare.
+          Gunakan akun PetHub untuk mengakses marketplace, FeedCare, dan fitur
+          lainnya.
         </p>
         <form onSubmit={signIn} className="mt-6 space-y-4">
           <div>
@@ -115,10 +114,10 @@ export default function FeedCareLoginPage() {
           </Link>
         </p>
         <Link
-          href="/feedcare"
+          href="/akun"
           className="mt-4 block text-center text-sm text-gray-500 hover:text-gray-700"
         >
-          Kembali ke FeedCare
+          Kembali ke akun
         </Link>
       </section>
     </main>

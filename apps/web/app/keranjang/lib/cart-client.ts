@@ -1,3 +1,5 @@
+import { getApiBaseUrl } from "../../lib/api-url";
+
 export type CartItemView = {
   id: string;
   itemId: string;
@@ -13,6 +15,8 @@ export type CartItemView = {
     price: string;
     imageUrl: string | null;
     stock: number;
+    variantId: string | null;
+    variantName: string | null;
     ownerType: string;
     ownerId: string | null;
   };
@@ -40,6 +44,15 @@ export type CatalogProduct = {
   isActive: boolean;
   categoryId: string;
   subcategoryId: string;
+  averageRating?: number | null;
+  reviewCount?: number;
+  soldCount?: number;
+  variants?: Array<{
+    id: string;
+    name: string;
+    price: string | number;
+    stock: number;
+  }>;
 };
 
 export type MarketplaceCategory = {
@@ -61,12 +74,62 @@ export type MarketplacePaymentOption = {
   name: string;
 };
 
+export type SavedMarketplaceAddress = {
+  id: string;
+  recipientName: string;
+  phone: string;
+  provinceCode: string;
+  province: string;
+  cityCode: string;
+  city: string;
+  districtCode: string;
+  district: string;
+  postalCode: string;
+  streetAddress: string;
+  buildingName: string | null;
+  details: string | null;
+  latitude: number;
+  longitude: number;
+  isDefault: boolean;
+};
+
+export type NewMarketplaceAddress = Omit<
+  SavedMarketplaceAddress,
+  "id" | "isDefault"
+>;
+
+export type MarketplaceRegion = { code: string; name: string };
+
+export type MarketplaceLocationFeature = {
+  properties: {
+    name?: string;
+    street?: string;
+    housenumber?: string;
+    district?: string;
+    city?: string;
+    county?: string;
+    state?: string;
+    postcode?: string;
+  };
+  geometry: { coordinates: [number, number] };
+};
+
 export type MarketplaceOrder = {
   id: string;
   orderNumber: string;
   subtotal: string;
   shippingFee: string;
   totalAmount: string;
+  status: string;
+  createdAt: string;
+  items: Array<{
+    id: string;
+    itemId: string | null;
+    itemName: string;
+    variantName: string | null;
+    unitPrice: string;
+    quantity: number;
+  }>;
 };
 
 export type MarketplacePaymentView = {
@@ -80,6 +143,9 @@ export type MarketplacePaymentView = {
     method: string;
     status: string;
     proofUrl: string | null;
+    rejectionReason?: string | null;
+    createdAt: string;
+    updatedAt: string;
   };
   options: MarketplacePaymentOption[];
   instructions: string;
@@ -96,14 +162,23 @@ export type MarketplaceProductDetail = CatalogProduct & {
     id: string;
     rating: number;
     comment: string | null;
+    variantName: string | null;
     reviewerName: string;
     createdAt: string;
   }>;
 };
 
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3002"
-).replace(/\/$/, "");
+export type MarketplaceReviewEligibility = {
+  hasPurchased: boolean;
+  hasReviewed: boolean;
+  canReview: boolean;
+  purchasedVariants: Array<{
+    variantId: string | null;
+    variantName: string | null;
+  }>;
+};
+
+const API_URL = getApiBaseUrl();
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
@@ -152,21 +227,77 @@ export const getMarketplaceProduct = (itemId: string) =>
     `/marketplace/products/${encodeURIComponent(itemId)}`,
   );
 
+export const getMarketplaceReviewEligibility = (itemId: string) =>
+  request<MarketplaceReviewEligibility>(
+    `/marketplace/products/${encodeURIComponent(itemId)}/review-eligibility`,
+  );
+
+export const createMarketplaceReview = (
+  itemId: string,
+  data: { rating: number; comment: string; variantId?: string },
+) =>
+  request<MarketplaceProductDetail["reviews"][number]>(
+    `/marketplace/products/${encodeURIComponent(itemId)}/reviews`,
+    {
+      method: "POST",
+      body: JSON.stringify(data),
+    },
+  );
+
 export const getMarketplaceShippingOptions = () =>
   request<MarketplaceShippingOption[]>("/marketplace/shipping-options");
 
 export const getMarketplacePaymentOptions = () =>
   request<MarketplacePaymentOption[]>("/marketplace/payment-options");
 
+export const getMarketplaceAddresses = () =>
+  request<SavedMarketplaceAddress[]>("/marketplace/addresses");
+
+export const saveMarketplaceAddress = (data: NewMarketplaceAddress) =>
+  request<SavedMarketplaceAddress>("/marketplace/addresses", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+
+export const getMarketplaceRegions = (
+  level: "provinces" | "regencies" | "districts",
+  parentCode?: string,
+  signal?: AbortSignal,
+) => {
+  const query = new URLSearchParams({ level });
+  if (parentCode) query.set("parentCode", parentCode);
+  return request<{ data: MarketplaceRegion[] }>(
+    `/marketplace/location-data/regions?${query.toString()}`,
+    { signal },
+  );
+};
+
+export const searchMarketplaceLocations = (
+  query: string,
+  limit: number,
+  signal?: AbortSignal,
+) => {
+  const params = new URLSearchParams({ q: query, limit: String(limit) });
+  return request<{ features: MarketplaceLocationFeature[] }>(
+    `/marketplace/location-data/search?${params.toString()}`,
+    { signal },
+  );
+};
+
 export const createMarketplaceOrder = (data: {
   recipientName: string;
   phone: string;
   address: string;
   city: string;
+  district?: string;
   province: string;
   postalCode: string;
+  addressDetails?: string;
+  latitude?: number;
+  longitude?: number;
   courierCode: string;
-  items: Array<{ itemId: string; quantity: number }>;
+  cartItemIds?: string[];
+  items?: Array<{ itemId: string; quantity: number; variantId?: string }>;
 }) =>
   request<MarketplaceOrder>("/marketplace/checkout", {
     method: "POST",
@@ -204,10 +335,15 @@ export async function submitMarketplacePaymentProof(
   return result as MarketplacePaymentView;
 }
 
-export const addCartItem = (donorId: string, itemId: string, quantity = 1) =>
+export const addCartItem = (
+  donorId: string,
+  itemId: string,
+  quantity = 1,
+  variantId?: string,
+) =>
   request<CartView>(`/cart/${encodeURIComponent(donorId)}/items`, {
     method: "POST",
-    body: JSON.stringify({ itemId, quantity }),
+    body: JSON.stringify({ itemId, quantity, variantId }),
   });
 
 export const updateCartItem = (

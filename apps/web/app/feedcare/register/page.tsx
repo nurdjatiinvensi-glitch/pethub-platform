@@ -6,7 +6,6 @@ import { useState, type FormEvent } from "react";
 
 import {
   registerFeedCareMember,
-  takeAccountReturn,
   takePendingFeedCareItem,
 } from "../components/feedcare-auth";
 
@@ -33,17 +32,14 @@ export default function FeedCareRegisterPage() {
         password,
       });
       const itemId = takePendingFeedCareItem();
-      const returnToAccount = takeAccountReturn();
       router.replace(
         itemId
           ? `/feedcare/checkout?itemId=${encodeURIComponent(itemId)}`
-          : returnToAccount
-            ? "/akun"
-            : "/feedcare",
+          : "/feedcare/keranjang",
       );
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : "Pendaftaran FeedCare gagal.",
+        cause instanceof Error ? cause.message : "Pendaftaran akun PetHub gagal.",
       );
       setIsSubmitting(false);
     }
@@ -53,13 +49,14 @@ export default function FeedCareRegisterPage() {
     <main className="flex min-h-screen items-center justify-center bg-[#F8FAF9] px-5 py-12">
       <section className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-7 shadow-sm sm:p-9">
         <p className="text-sm font-bold tracking-wide text-[#2F7D4A]">
-          FEEDCARE
+          PET HUB
         </p>
         <h1 className="mt-2 text-2xl font-bold text-gray-900">
-          Daftar member
+          Buat akun PetHub
         </h1>
         <p className="mt-2 text-sm leading-6 text-gray-600">
-          Buat akun untuk memilih produk dan membuat pesanan FeedCare.
+          Satu akun untuk berbelanja, menggunakan FeedCare, dan fitur PetHub
+          lainnya.
         </p>
         <form onSubmit={signUp} className="mt-6 space-y-4">
           <MemberField

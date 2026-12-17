@@ -7,8 +7,22 @@ export type FeedCareMember = {
   phone: string;
 };
 
+export const MEMBER_STORAGE_KEY = "pethub.feedcare.member";
+
 const PENDING_ITEM_KEY = "pethub.feedcare.pending-item";
-const ACCOUNT_RETURN_KEY = "pethub.feedcare.return-to-account";
+
+export function publishFeedCareMember(member: FeedCareMember | null) {
+  try {
+    if (member) {
+      window.localStorage.setItem(MEMBER_STORAGE_KEY, JSON.stringify(member));
+    } else {
+      window.localStorage.removeItem(MEMBER_STORAGE_KEY);
+    }
+  } catch {
+    // The HttpOnly session remains authoritative if browser storage is unavailable.
+  }
+  window.dispatchEvent(new Event("pethub-feedcare-member-change"));
+}
 
 async function authRequest<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${getApiBaseUrl()}/feedcare/auth${path}`, {
@@ -51,44 +65,30 @@ export async function getCurrentFeedCareMember() {
   return result as FeedCareMember;
 }
 
-export function registerFeedCareMember(input: {
+export async function registerFeedCareMember(input: {
   name: string;
   email: string;
   phone: string;
   password: string;
 }) {
-  return authRequest<FeedCareMember>("/register", {
+  const member = await authRequest<FeedCareMember>("/register", {
     method: "POST",
     body: JSON.stringify(input),
   });
+  publishFeedCareMember(member);
+  return member;
 }
 
-export function loginFeedCareMember(input: {
+export async function loginFeedCareMember(input: {
   email: string;
   password: string;
 }) {
-  return authRequest<FeedCareMember>("/login", {
+  const member = await authRequest<FeedCareMember>("/login", {
     method: "POST",
     body: JSON.stringify(input),
   });
-}
-
-export function rememberAccountReturn() {
-  try {
-    window.sessionStorage.setItem(ACCOUNT_RETURN_KEY, "1");
-  } catch {
-    // Continue to auth even when browser storage is unavailable.
-  }
-}
-
-export function takeAccountReturn() {
-  try {
-    const shouldReturn = window.sessionStorage.getItem(ACCOUNT_RETURN_KEY) === "1";
-    window.sessionStorage.removeItem(ACCOUNT_RETURN_KEY);
-    return shouldReturn;
-  } catch {
-    return false;
-  }
+  publishFeedCareMember(member);
+  return member;
 }
 
 export function logoutFeedCareMember() {

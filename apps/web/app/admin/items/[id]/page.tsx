@@ -21,6 +21,13 @@ type Item = {
     name: string;
     value: string;
   }[];
+  variants?: Array<{
+    id: string;
+    name: string;
+    price: number | string;
+    stock: number;
+    isActive: boolean;
+  }>;
 };
 
 export default async function ItemDetailPage({
@@ -129,13 +136,56 @@ export default async function ItemDetailPage({
           </div>
         )}
 
+        {item.variants && item.variants.length > 0 && (
+          <div className="mt-6 border-t border-gray-100 pt-5">
+            <h3 className="mb-4 font-semibold text-gray-900">
+              Varian Produk
+            </h3>
+            <div className="space-y-2">
+              {item.variants.map((variant) => (
+                <div
+                  key={variant.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-gray-50 px-4 py-3 text-sm"
+                >
+                  <span className="font-medium text-gray-800">
+                    {variant.name}
+                    {!variant.isActive && (
+                      <span className="ml-2 text-xs text-gray-400">
+                        Nonaktif
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-gray-600">
+                    {new Intl.NumberFormat("id-ID", {
+                      style: "currency",
+                      currency: "IDR",
+                      maximumFractionDigits: 0,
+                    }).format(Number(variant.price))}
+                    {" · "}Stok {variant.stock}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="mt-8 border-t border-gray-100 pt-5">
-          <a
-            href={`/admin/items/${item.id}/edit`}
-            className="inline-flex rounded-lg bg-green-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-800"
-          >
-            Edit Item
-          </a>
+          <div className="flex flex-wrap gap-3">
+            {item.itemType === "PRODUCT" && (
+              <Link
+                href={`/admin/items/${item.id}/edit#variants`}
+                className="inline-flex rounded-lg border border-green-700 px-5 py-2.5 text-sm font-semibold text-green-700 hover:bg-green-50"
+              >
+                + Tambah Varian
+              </Link>
+            )}
+            <Link
+              href={`/admin/items/${item.id}/edit`}
+              className="inline-flex rounded-lg bg-green-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-800"
+            >
+              Edit Item
+            </Link>
+          </div>
         </div>
       </div>
     </div>

@@ -23,6 +23,12 @@ type Specification = {
   value: string;
 };
 
+type Variant = {
+  name: string;
+  price: string;
+  stock: string;
+};
+
 function normalizeList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data as T[];
 
@@ -97,6 +103,7 @@ export default function ItemCreateForm({
   });
 
   const [specifications, setSpecifications] = useState<Specification[]>([]);
+  const [variants, setVariants] = useState<Variant[]>([]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -207,6 +214,23 @@ export default function ItemCreateForm({
       );
       return;
     }
+    if (
+      variants.some(
+        (variant) =>
+          !variant.name.trim() ||
+          !/^\d+(?:\.\d{1,2})?$/.test(priceToApi(variant.price)) ||
+          !/^\d+$/.test(variant.stock) ||
+          !Number.isSafeInteger(Number(variant.stock)) ||
+          Number(variant.stock) > 2_147_483_647,
+      )
+    ) {
+      setError("Nama, harga, dan stok setiap varian harus diisi dengan benar.");
+      return;
+    }
+    if (variants.length > 0 && form.itemType !== "PRODUCT") {
+      setError("Varian hanya dapat digunakan pada item bertipe Product.");
+      return;
+    }
 
     setSaving(true);
 
@@ -219,6 +243,11 @@ export default function ItemCreateForm({
         specifications: specifications.filter(
           (item) => item.name.trim() && item.value.trim(),
         ),
+        variants: variants.map((variant) => ({
+          name: variant.name.trim(),
+          price: priceToApi(variant.price),
+          stock: Number(variant.stock),
+        })),
       };
 
       const response = await fetch(`${getApiBaseUrl()}/catalog/items`, {
@@ -254,6 +283,7 @@ export default function ItemCreateForm({
       });
 
       setSpecifications([]);
+      setVariants([]);
       setSubcategories([]);
 
       router.refresh();
@@ -458,6 +488,102 @@ export default function ItemCreateForm({
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
               placeholder="Describe this item..."
             />
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-gray-900">
+                  Varian Produk
+                </h3>
+                <p className="mt-1 text-xs text-gray-500">
+                  Tambahkan ukuran atau rasa dengan harga dan stok masing-masing.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={form.itemType !== "PRODUCT"}
+                onClick={() =>
+                  setVariants((current) => [
+                    ...current,
+                    { name: "", price: "", stock: "0" },
+                  ])
+                }
+                className="text-sm font-semibold text-green-700 hover:text-green-800 disabled:opacity-50"
+              >
+                + Tambah Varian
+              </button>
+            </div>
+
+            {variants.map((variant, index) => (
+              <div
+                key={index}
+                className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_120px_auto]"
+              >
+                <input
+                  required
+                  value={variant.name}
+                  onChange={(event) =>
+                    setVariants((current) =>
+                      current.map((entry, i) =>
+                        i === index ? { ...entry, name: event.target.value } : entry,
+                      ),
+                    )
+                  }
+                  placeholder="Nama (contoh: 500 gram)"
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  aria-label={`Nama varian ${index + 1}`}
+                />
+                <input
+                  required
+                  inputMode="decimal"
+                  value={variant.price}
+                  onChange={(event) =>
+                    setVariants((current) =>
+                      current.map((entry, i) =>
+                        i === index
+                          ? { ...entry, price: formatPriceInput(event.target.value) }
+                          : entry,
+                      ),
+                    )
+                  }
+                  placeholder="Harga"
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  aria-label={`Harga varian ${index + 1}`}
+                />
+                <input
+                  required
+                  type="number"
+                  min="0"
+                  max="2147483647"
+                  step="1"
+                  value={variant.stock}
+                  onChange={(event) =>
+                    setVariants((current) =>
+                      current.map((entry, i) =>
+                        i === index
+                          ? { ...entry, stock: event.target.value }
+                          : entry,
+                      ),
+                    )
+                  }
+                  placeholder="Stok"
+                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  aria-label={`Stok varian ${index + 1}`}
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVariants((current) =>
+                      current.filter((_, i) => i !== index),
+                    )
+                  }
+                  className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600"
+                >
+                  Hapus
+                </button>
+              </div>
+            ))}
           </div>
 
           <div className="space-y-3">

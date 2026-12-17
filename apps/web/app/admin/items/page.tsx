@@ -13,6 +13,13 @@ type Item = {
   price: number;
   stock: number;
   isActive: boolean;
+  variants?: Array<{
+    id: string;
+    name: string;
+    price: number | string;
+    stock: number;
+    isActive: boolean;
+  }>;
 };
 
 type Category = {

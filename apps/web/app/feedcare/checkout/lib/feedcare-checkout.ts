@@ -77,7 +77,7 @@ export async function getFeedCareItems(): Promise<FeedCareItem[]> {
 }
 
 export async function createFeedCareOrder(input: {
-  itemId: string;
+  items: { itemId: string; quantity: number }[];
   paymentMethod: FeedCarePaymentMethod;
   bank?: FeedCareBank;
 }) {
